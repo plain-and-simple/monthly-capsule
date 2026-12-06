@@ -126,3 +126,30 @@ Do not run this against production. Use a local or preview group, or a private r
 - [ ] Continuation and overflow pages still keep every remaining word. A continuation page does not invent a new confusing wrap.
 - [ ] A private real-capsule render was shown to Chandler before merge.
 - [ ] No real letters, photos, names, emails, or group names in the PR or artifacts.
+
+---
+
+## PDF download file name uses the compile month
+
+**Status:** Parked until Chandler says go
+
+**Problem:** The site labels a capsule with the writing month (the cycle key minus one). A capsule compiled in early December is labeled "November 2026" on the site, the PDF cover, and the email body. The download file name still uses the stored cycle key, so that capsule saves as `<slug>-2026-12.pdf`.
+
+**Root cause:** PR #72 switched visible names to `writingYearMonth` / `capsuleMonthLabel` in `src/lib/schedule.ts`, and left download file names on the stored cycle key.
+
+`capsulePdfFilename` in `src/lib/capsule-pdf.ts` builds `<slug>-<yearMonth>.pdf` (plus `-vN` after v1) from that cycle key. `loadStoredCapsulePdf` and `generateAndStoreCapsulePdf` in `src/lib/capsule-pdf-store.ts` pass it through as `filename`. Download routes call `capsulePdfResponse` in `src/lib/capsule-pdf-response.ts`, which sets `Content-Disposition` with `pdfContentDisposition`. Compiled email attachments in `src/lib/email.ts` use the same `pdf.filename`.
+
+### Chosen fix
+
+Reuse `writingYearMonth` inside `capsulePdfFilename` for the date part, so cycle key `2026-12` downloads as `<slug>-2026-11.pdf`. Do not invent a second month-shift helper.
+
+**Change only the download name** (and the email attachment, which uses the same helper). Leave `capsulePdfStoragePath` as `${groupId}/pdfs/${yearMonth}/v${edition}.pdf` on the cycle key. Do not move, rename, or rewrite stored PDFs, archives, or letters. No migration.
+
+**Versions:** keep the current suffix. v1 has no suffix; a reopened month is `<slug>-2026-11-v2.pdf`, then `-v3`, and so on. Reopening still creates a new edition; it does not replace the prior stored object or its path.
+
+### Notes
+
+- Update `src/lib/capsule-pdf.test.ts`: `capsulePdfFilename("Cedar Street", "2026-12", 1)` should be `cedar-street-2026-11.pdf`, and version 2 should be `cedar-street-2026-11-v2.pdf`. Storage path and href tests stay on the cycle key. January must roll to the previous December (`2026-01` → `...-2025-12.pdf`).
+- Confirm the email attachment name follows the same helper.
+- This is a file-name change, not a PDF layout change, so a private real-capsule render is not required before merge. Still smoke a download so a November capsule saves as `...-2026-11.pdf`.
+- No real group names, member names, emails, or letters in the PR or artifacts.
