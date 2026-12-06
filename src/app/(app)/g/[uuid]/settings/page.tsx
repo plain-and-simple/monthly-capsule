@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { AutoSendForm } from "@/components/auto-send-form";
 import { RegenPinForm } from "@/components/regen-pin-form";
 import { SettingsForm } from "@/components/settings-form";
 import { SlackAwardsForm } from "@/components/slack-awards-form";
-import { closedYearMonthsFromRows, listGroupMonthRows } from "@/lib/compile";
+import { autoSendStatusLine } from "@/lib/auto-send";
+import { closedYearMonthsFromRows, findGroupCapsule, listGroupMonthRows } from "@/lib/compile";
 import { groupDisplayName } from "@/lib/copy";
 import { forceCloseYearMonth } from "@/lib/cycle";
 import { loadCycleEmailSentMap } from "@/lib/cycle-mail";
@@ -37,6 +39,21 @@ export default async function SettingsPage({ params }: { params: Promise<{ uuid:
     awards = emptySlackAwards();
   }
 
+  const autoStatus = autoSendStatusLine(
+    await Promise.all(
+      months.map(async (month) => {
+        if (month.status === "open" || !month.send_at) return month;
+        try {
+          const { capsule } = await findGroupCapsule(group.id, month.year_month, month.version);
+          return { ...month, sentOrHeld: Boolean(capsule?.email_sent_at || capsule?.email_held) };
+        } catch {
+          return { ...month, sentOrHeld: true };
+        }
+      }),
+    ),
+    new Date(),
+  );
+
   return (
     <main className="main">
       <div className="wrap">
@@ -53,6 +70,14 @@ export default async function SettingsPage({ params }: { params: Promise<{ uuid:
             group={group}
             closedYearMonths={closedYearMonths}
             cycleEmailSent={cycleEmailSent}
+          />
+          <hr className="rule" />
+          <AutoSendForm
+            key={`${group.auto_send_after_close === true}:${group.auto_close_after_last_submit === true}`}
+            groupId={group.id}
+            sendAfterClose={group.auto_send_after_close === true}
+            closeAfterLast={group.auto_close_after_last_submit === true}
+            status={autoStatus}
           />
           <hr className="rule" />
           <SlackAwardsForm
