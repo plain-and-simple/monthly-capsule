@@ -15,6 +15,7 @@ import {
 import { capsuleThemeMeta, parseCapsuleTheme, type CapsuleTheme } from "@/lib/capsule-theme";
 import { contributorsLine, DOWNLOAD_PDF_LABEL, groupDisplayName } from "@/lib/copy";
 import { capsuleMonthTitle, capsulePath, DEFAULT_MONTH_VERSION } from "@/lib/month-version";
+import { writingYearMonth } from "@/lib/schedule";
 import { missedCountPhrase } from "@/lib/submit";
 
 export {
@@ -289,6 +290,11 @@ export function capsulePdfStoragePath(
   return `${groupId}/pdfs/${yearMonth}/v${edition}.pdf`;
 }
 
+/**
+ * Download and email attachment name. The date part is the writing month
+ * (cycle key minus one), matching the label people see. Storage paths and
+ * hrefs stay on the stored cycle key.
+ */
 export function capsulePdfFilename(groupName: string, yearMonth: string, version: number): string {
   const slug = groupDisplayName(groupName)
     .toLowerCase()
@@ -297,7 +303,7 @@ export function capsulePdfFilename(groupName: string, yearMonth: string, version
     .slice(0, 48);
   const base = slug || "capsule";
   const edition = Number.isInteger(version) && version >= 1 ? version : DEFAULT_MONTH_VERSION;
-  return `${base}-${yearMonth}${edition > 1 ? `-v${edition}` : ""}.pdf`;
+  return `${base}-${writingYearMonth(yearMonth)}${edition > 1 ? `-v${edition}` : ""}.pdf`;
 }
 
 export function capsulePdfHref(groupId: string, yearMonth: string, version: number): string {
