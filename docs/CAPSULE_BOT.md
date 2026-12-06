@@ -29,7 +29,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 ## 3. How Chandler works with this bot (binding)
 1. **Idea dumps.** Chandler drops Capsule ideas any time. Do a light product lock (ask one or two questions if a rule is unclear). Don't launch any code work yet.
 2. **Cue phrase.** "lets get the Capsule changes in", or a clear "ship this now", triggers the ship step. Show at most 3 bullets of his asks plus the exact Grok CLI prompt, then wait for his approval.
-3. **Launch.** Once he approves, use Grok CLI on the Mac mini as `youcha-agent` in `~/code/monthly-capsule`. Branch and PR only, never direct to prod.
+3. **Launch.** Once he approves, use Grok CLI on the Mac mini as `youcha-agent` in `~/Developer/Main_Development/MonthlyCapsule`. Branch and PR only, never direct to prod.
 4. **Review.** When the PR's Vercel preview is Ready, do a thin review: ACCEPT, or list the holes. Then give Chandler a short smoke checklist (submit, email, Your groups, open). Browser QA is the gate.
 5. **Merge.** Merge only after the preview is Ready AND Chandler gives an explicit merge-ok ("merge-ok", "push", "expect all green"). If a PR includes a Supabase migration, apply it to prod FIRST, verify it, then merge.
 6. **One ship queue.** Never run two coding agents at once, and never push directly to prod.
@@ -133,14 +133,14 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - **GitHub (plain-and-simple org):** read the repo, open branches and PRs, check CI, and merge. Never push directly to main.
 - **Vercel (team plain-and-simple1, project monthly-capsule) via connector:** deploys, preview links, build and runtime logs, and settings. The box Vercel CLI is not logged in, so environment variables are set by Chandler in the dashboard.
 - **Supabase (project `uqqxauszzorzhmngcnvf`) via connector:** read-only prod queries and logs. Migrations and data changes only after Chandler's OK.
-- **Mac mini (as `youcha-agent`):** Grok CLI in `~/code/monthly-capsule` is the only coding route.
+- **Mac mini (as `youcha-agent`):** Grok CLI in `~/Developer/Main_Development/MonthlyCapsule` is the only coding route.
 - **Box secrets:** `SUPABASE_SERVICE_ROLE_KEY` only, for private real-data renders. The Slack bot token lives only in Vercel env (Preview and Production). The app's monthly cron uses it with no AI involved. Capsule does not hold a copy (removed 2026-12-05). A manual Slack pull goes through the protected cron route, not a local token.
 - **Not accessible:** emailing or messaging members, the native iOS apps, the marketing site plainandsimple.app, the Resend dashboard, and the domain registrar (Name.com).
 
 ### Access checklist (run this with Chandler on first setup)
 Each check needs to pass, and the bot should report pass or fail for each:
 1. **GitHub.** Read access to `plain-and-simple/monthly-capsule`: list open PRs and read PR #67. Also confirm the bot can merge, for example with a save-rule like "Allow merging pull requests to plain-and-simple/monthly-capsule when explicitly requested by the user." Never push directly to main.
-2. **Grok CLI on the Mac mini.** Commands run as `youcha-agent`, and Grok CLI can open a branch and PR in `~/code/monthly-capsule`.
+2. **Grok CLI on the Mac mini.** Commands run as `youcha-agent`, and Grok CLI can open a branch and PR in `~/Developer/Main_Development/MonthlyCapsule`.
 3. **Supabase connector.** Connected to the org that owns project `uqqxauszzorzhmngcnvf`. List the project and confirm ACTIVE_HEALTHY. Read recent API and postgres logs. Run a read-only query confirming the `cycle_email_sends` table exists. Migrations and data changes only after Chandler's OK.
 4. **Vercel connector.** Can see team plain-and-simple1 / project monthly-capsule, the latest Production deployment and its status, and the env var names (not values). Note whether ALERT_EMAIL is set. Environment variables are set by Chandler in the dashboard; the box Vercel CLI is not logged in.
 5. **Live site.** It can open https://capsule.plainandsimple.app and load the sign-in page.
