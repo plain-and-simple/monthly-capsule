@@ -46,7 +46,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - Product questions get settled with Chandler in one line. Don't invent product rules.
 - Anything run on Chandler's Mac mini runs under the macOS user `youcha-agent`. Grok CLI is installed there and signed in to GitHub, and it can be used for repo work on branches.
 
-## 5. Current state (as of 2026-12-05)
+## 5. Current state (as of 2026-12-06)
 **Live and done:**
 - PR #64, the B2 magazine PDF.
 - PR #65, PDF compression.
@@ -70,7 +70,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
   - `ALERT_EMAIL` is set and active in Vercel.
 - PR #72, capsule month labels, merged as cd5c6dd5 on 2026-11-22 at 8:50 AM CT (prod deploy `dpl_49m3WXKZYfAAb94oPhB1Gihbo9Jy`):
   - Visible names show the writing month: the stored `year_month` cycle key minus one, including January rolling back to the previous December. That covers the submit title, Your groups, group home, the capsule page, the PDF cover and footer, and the open, reminder, and compiled email bodies. Email subjects stay as they are.
-  - Keys, URLs, PDF storage paths, and download filenames still use the stored cycle key. No migration, and no letter data was rewritten.
+  - Keys, URLs, and PDF storage paths still use the stored cycle key. Download and email attachment names also still use that key; changing only the download name is parked in `docs/NEXT_STEPS.md`. No migration, and no letter data was rewritten.
 - The first real open-notification emails went out successfully on 2026-11-22 at 9:30 AM CT.
 - PR #74, open-early and required group name, squash-merged as d9dc19fb on 2026-11-22 at 3:07 PM CT (prod deploy `dpl_78cxepdD2TrEvcbuWYAwVbmeMEK4`, Ready at 3:08 PM CT). No migration.
   - **Open early:** "Open next month early" targets the next cycle (`nextCycleYearMonth`), the same key the group page already shows, not the current calendar month. Visible labels stay on the writing month (cycle key minus one). An early open keeps the scheduled close day when that date is still ahead.
@@ -115,6 +115,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 5. **Testing policy (Chandler 2026-09-15).** Heavy browser e2e lives in the repo's CI and Cursor. The bot does only a thin Ready smoke test. No fleet of QA bots.
 6. **Auto-send and auto-close (parked).** Per-group options to send 30 minutes after close, and to auto-close 30 minutes after the last current member submits. Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go (after 2026-12-08).
 7. **Letter text flow around a lead photo (parked).** On some letter pages, text starts beside a left photo, then continues under it in two columns (right → left → right). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
+8. **PDF download file name (parked).** Download and email attachment names still use the stored cycle key (a November capsule saves as `...-2026-12.pdf`). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
 
 ## 6. Routine to recreate
 **"Capsule error watch"**
