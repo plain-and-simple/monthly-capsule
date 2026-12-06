@@ -98,13 +98,15 @@ Callers of that wrap:
 
 `flowText` already fills two columns left-to-right within a single region. `fitPhotosThenText` and `tryRowLeaf` already implement newspaper flow: photos in a full-width row on top, then text in one or two columns below. `buildPortraitBeside` only fills the right column beside the photo and does not wrap underneath.
 
-### Fix options
+### Chosen fix (Chandler)
 
-1. **Recommended: standard newspaper flow.** The lead photo (or photo row) spans the full width at the top. Letter text then reads down the left column, then down the right column. This path already exists as `fitPhotosThenText` / `tryRowLeaf`. Prefer it, and paginate at body size when a full-width photo plus two-column text does not fit on one page, instead of wrapping beside the photo and then below it in two columns. Clearest reading order.
+Text must start in the **left column**, run all the way down that column, then jump to the **top of the right column**. That is standard newspaper column flow. Do not start beside a left photo on the right, and do not wrap under the photo into the left column after already using the right.
 
-2. **Photo stays left; text stays in the right column.** Text fills the column beside the photo and continues strictly down the right side. Space under the photo stays empty or holds other photos. No jump to a left column under the photo, but a hole can remain and long letters may need more pages.
+**Photo placement:** put the lead photo (or photo row) **full width above both columns**. Both columns then start at the same height under the photo, so the first text is in the upper left, the left column runs to the bottom, and the jump lands at the top of the right column. This already exists as `fitPhotosThenText` / `tryRowLeaf`. Prefer that path, and paginate at body size when a full-width photo plus two-column text does not fit on one page.
 
-3. **Keep the L-wrap, but never two-column the remainder.** After the beside column, text under the photo is one full-width (or single-column) block (`belowColumns` always 1). That removes the third jump back to the right, but reading still starts on the right and then drops under the photo to the left, which is still confusing.
+A photo at the top of the left column, with text continuing under it and the right column starting at the top beside the photo, also follows left-then-right in principle. It is a worse fit: text would still appear in the upper right next to the photo, which is what made the current page look like it started on the right. Use full-width above both columns, not a left-column cut-in.
+
+Rejected: keeping the current L-wrap (right beside the photo, then left under it, then right again), or filling only the right column beside a left photo.
 
 ### Notes
 
@@ -117,7 +119,7 @@ Callers of that wrap:
 
 Do not run this against production. Use a local or preview group, or a private real-capsule render shared only in chat. Never put real letters, photos, member names, emails, or group names in the PR or artifacts.
 
-- [ ] A letter with an upper-left lead photo and enough text to wrap reads in one clear order: photo on top, then left column, then right column (recommended). No right → left → right jump.
+- [ ] A letter with a lead photo and enough text for two columns reads in one clear order: photo full width at the top, then the left column all the way down, then the top of the right column. No text starts in the upper right. No right → left → right jump.
 - [ ] No letter text is dropped, rewritten, or reordered except for the intended layout flow. No photo is dropped.
 - [ ] No-photo letters still paginate as they do today.
 - [ ] Multi-photo letters still place every photo. The lead still prefers people over objects. Trim limits are unchanged.
