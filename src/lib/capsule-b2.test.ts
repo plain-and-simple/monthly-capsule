@@ -694,17 +694,17 @@ describe("b2 polish fixtures", () => {
     expect(pageUnfilledRatio(bPages[0]!)).toBeLessThanOrEqual(SPREAD_PAGE_UNFILLED_MAX + 0.005);
   });
 
-  it("reads newspaper order: top left first, left column down, then the right column", () => {
-    const aspects: Array<[number, number]> = [
-      [9, 16],
-      [3, 4],
-      [1, 1],
-      [4, 3],
-      [3, 2],
-      [16, 9],
-    ];
+  // One test per aspect, so the worker can report between cases on slow runners.
+  it.each([
+    [9, 16],
+    [3, 4],
+    [1, 1],
+    [4, 3],
+    [3, 2],
+    [16, 9],
+  ] as Array<[number, number]>)("reads newspaper order at %i:%i: top left first, left column down, then the right column", (w, h) => {
     let multiColumn = 0;
-    for (const [w, h] of aspects) {
+    {
       for (const count of [1, 2, 3]) {
         // 700 words runs to continuation pages; one photo keeps the sweep quick.
         for (const length of count === 1 ? [60, 250, 330, 700] : [60, 250, 330]) {
@@ -744,7 +744,7 @@ describe("b2 polish fixtures", () => {
       }
     }
     expect(multiColumn).toBeGreaterThan(0);
-  }, 120_000);
+  }, 60_000);
 
   it("starts overlapping columns at the same top", () => {
     const plans = [
