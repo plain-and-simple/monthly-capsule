@@ -6,7 +6,7 @@ Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 
 ## Auto-send after close, and auto-close after the last submit
 
-**Status:** Implemented on branch `claude/auto-send-auto-close` (2026-12-06), PR open, not merged. Chandler un-parked it on 2026-12-06 and approved the answers below. Nothing is applied to prod: the migration, the Vault secret, and the pg_cron job each wait for his OK (exact steps in the PR and in `docs/CAPSULE_BOT.md`).
+**Status:** Implemented in PR #86 (branch `claude/auto-send-auto-close`, 2026-12-06), not merged. Chandler un-parked it on 2026-12-06 and approved the answers below. Nothing is applied to prod: the migration, the Vault secret, and the pg_cron job each wait for his OK (exact steps in the PR and in `docs/CAPSULE_BOT.md`).
 
 ### What the PR does
 

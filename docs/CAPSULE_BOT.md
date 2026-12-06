@@ -103,7 +103,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 **Known issues:**
 - CI flake: vitest can fail with `Timeout calling onTaskUpdate` on slow runners. It passes on rerun.
 
-**In review: auto-send and auto-close (branch `claude/auto-send-auto-close`, opened 2026-12-06, not merged):**
+**In review: auto-send and auto-close (PR #86, branch `claude/auto-send-auto-close`, opened 2026-12-06, not merged):**
 - Chandler un-parked it on 2026-12-06 and approved the three answers (see `docs/NEXT_STEPS.md`). Both options are per group and off by default.
 - **Prod steps, in order, each only with Chandler's OK:**
   1. Apply `supabase/migrations/20261206120000_auto_send_close.sql` to prod (additive: 2 group flags, 3 month timestamps, 2 partial indexes). Verify the columns exist.
@@ -124,7 +124,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
    - Vercel log access for the watch.
    - The README sender mismatch.
 5. **Testing policy (Chandler 2026-09-15).** Heavy browser e2e lives in the repo's CI and Cursor. The bot does only a thin Ready smoke test. No fleet of QA bots.
-6. **Auto-send and auto-close (in review).** Built on `claude/auto-send-auto-close`; prod steps wait for Chandler's OK (see "In review" above). Details in `docs/NEXT_STEPS.md`.
+6. **Auto-send and auto-close (in review).** Built in PR #86; prod steps wait for Chandler's OK (see "In review" above). Details in `docs/NEXT_STEPS.md`.
 7. **Letter text flow around a lead photo (parked).** On some letter pages, text starts beside a left photo, then continues under it in two columns (right → left → right). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
 8. **PDF download file name (parked).** Download and email attachment names still use the stored cycle key (a November capsule saves as `...-2026-12.pdf`). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
 
