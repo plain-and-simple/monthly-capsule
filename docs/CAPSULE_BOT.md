@@ -106,7 +106,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - Capsule does not keep a box copy of the Slack bot token. The token lives only in Vercel env (Preview and Production). The app's monthly cron uses it with no AI involved. A manual pull goes through the protected cron route, not a local token. The box keeps `SUPABASE_SERVICE_ROLE_KEY` only, for private real-data renders.
 
 **Known issues:**
-- CI flake: vitest can fail with `Timeout calling onTaskUpdate` on slow runners. It passes on rerun.
+- CI flake: vitest can fail with `Timeout calling onTaskUpdate` on slow runners, even with every test passing. Root cause (found 2026-12-06 on PR #85): `src/lib/capsule-b2.test.ts` runs 44–57 s on CI, right at the worker RPC limit. Put new heavy layout sweeps in their own test file (as `capsule-b2-reading-order.test.ts` does), not in that file.
 
 **Watch next:**
 - The Settings checkboxes are still unverified on prod, because they're hidden while the window is closed.
