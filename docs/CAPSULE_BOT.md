@@ -114,6 +114,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
    - The README sender mismatch.
 5. **Testing policy (Chandler 2026-09-15).** Heavy browser e2e lives in the repo's CI and Cursor. The bot does only a thin Ready smoke test. No fleet of QA bots.
 6. **Auto-send and auto-close (parked).** Per-group options to send 30 minutes after close, and to auto-close 30 minutes after the last current member submits. Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go (after 2026-12-08).
+7. **Letter text flow around a lead photo (parked).** On some letter pages, text starts beside a left photo, then continues under it in two columns (right → left → right). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
 
 ## 6. Routine to recreate
 **"Capsule error watch"**
