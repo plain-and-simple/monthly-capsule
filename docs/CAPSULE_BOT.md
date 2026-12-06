@@ -91,7 +91,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
   - CI was green (Unit and E2E smoke; Unit needed one rerun of the known vitest flake). The Vercel preview was Ready.
 
 **In review (not merged):**
-- PR on branch `claude/pdf-name-and-text-flow`, opened 2026-12-06, implemented directly by Claude Code on the Mac mini. No migration and no env change.
+- PR #85 (branch `claude/pdf-name-and-text-flow`), opened 2026-12-06, implemented directly by Claude Code on the Mac mini. No migration and no env change.
   - **PDF file name:** download and email attachment names use the writing month (`<slug>-2026-11.pdf` for cycle key `2026-12`; `-v2` and up unchanged; January rolls back to December). Storage paths, hrefs, and stored PDFs are unchanged.
   - **Letter text flow:** no more L-wrap. Text starts top left; the photo sits full width above both columns, or at the top of the right column with the letter continuing under it. The short portrait page now puts text left and the photo right. Details in `docs/NEXT_STEPS.md`.
   - **Gate:** this is a PDF layout change. Before merge, render a real capsule privately with the branch and show it to Chandler in chat. The box session that built the PR had no `SUPABASE_SERVICE_ROLE_KEY`, so that render is still to do.
@@ -120,8 +120,8 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
    - The README sender mismatch.
 5. **Testing policy (Chandler 2026-09-15).** Heavy browser e2e lives in the repo's CI and Cursor. The bot does only a thin Ready smoke test. No fleet of QA bots.
 6. **Auto-send and auto-close (parked).** Per-group options to send 30 minutes after close, and to auto-close 30 minutes after the last current member submits. Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go (after 2026-12-08).
-7. **Letter text flow around a lead photo (in review).** Implemented in the open PR on `claude/pdf-name-and-text-flow`; waits on the private real-capsule render and merge-ok. Details in `docs/NEXT_STEPS.md`.
-8. **PDF download file name (in review).** Same PR. Details in `docs/NEXT_STEPS.md`.
+7. **Letter text flow around a lead photo (in review).** Implemented in PR #85; waits on the private real-capsule render and merge-ok. Details in `docs/NEXT_STEPS.md`.
+8. **PDF download file name (in review).** PR #85. Details in `docs/NEXT_STEPS.md`.
 
 ## 6. Routine to recreate
 **"Capsule error watch"**

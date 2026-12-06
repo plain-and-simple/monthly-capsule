@@ -4,7 +4,7 @@ Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 
 **Status at a glance (2026-12-06):**
 - Auto-send and auto-close: still parked (go is after 2026-12-08; three open questions below; needs a migration and `pg_cron`).
-- Letter text flow around a lead photo: implemented on branch `claude/pdf-name-and-text-flow`, PR open, not merged. Merge waits on a private real-capsule render shown to Chandler.
+- Letter text flow around a lead photo: implemented in PR #85 (branch `claude/pdf-name-and-text-flow`), not merged. Merge waits on a private real-capsule render shown to Chandler.
 - PDF download file name: implemented in the same PR, not merged.
 
 ---
@@ -88,7 +88,7 @@ Do not run this against production. Use a local or preview group only. Never put
 
 ## Letter text flow around a lead photo
 
-**Status:** Implemented in the open PR on branch `claude/pdf-name-and-text-flow` (2026-12-06). Not merged. Waiting on the private real-capsule render and Chandler's merge-ok.
+**Status:** Implemented in PR #85 (2026-12-06). Not merged. Waiting on the private real-capsule render and Chandler's merge-ok.
 
 ### What shipped in the PR
 
@@ -149,7 +149,7 @@ Do not run this against production. Use a local or preview group, or a private r
 
 ## PDF download file name uses the compile month
 
-**Status:** Implemented in the open PR on branch `claude/pdf-name-and-text-flow` (2026-12-06). Not merged. `capsulePdfFilename` now uses `writingYearMonth`; storage paths and hrefs are unchanged; tests updated as listed below. Email attachments use the same helper.
+**Status:** Implemented in PR #85 (2026-12-06). Not merged. `capsulePdfFilename` now uses `writingYearMonth`; storage paths and hrefs are unchanged; tests updated as listed below. Email attachments use the same helper.
 
 **Problem:** The site labels a capsule with the writing month (the cycle key minus one). A capsule compiled in early December is labeled "November 2026" on the site, the PDF cover, and the email body. The download file name still uses the stored cycle key, so that capsule saves as `<slug>-2026-12.pdf`.
 
