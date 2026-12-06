@@ -78,3 +78,51 @@ Do not run this against production. Use a local or preview group only. Never put
 - [ ] Awards: an early close can still include a freshly pulled draft when the setting is on and no row exists; owner-edited and hidden rows are left alone; a Slack failure does not block compile or email.
 - [ ] Compile still requires the archive and PDF; a valid archive is not rewritten; submitted letters are not rewritten.
 - [ ] Existing daily crons still run for groups on the calendar path (compile, open/reminder/capsule email, awards on the 1st).
+
+---
+
+## Letter text flow around a lead photo
+
+**Status:** Parked until Chandler says go
+
+**Problem:** On a letter page with a lead photo in the upper left, the letter text starts in the upper-right column beside the photo. Once the text reaches the bottom of the photo, it continues in the left column below the photo, then jumps back to the right column. Readers find that right → left → right order confusing.
+
+**Root cause:** This is not a CSS-column or Chromium wrap bug. The B2 planner in `src/lib/capsule-b2.ts` pre-positions every line; `renderCapsuleHtml` in `src/lib/capsule-b2-html.ts` and the Chromium print step only paint that plan.
+
+`fitBesidePage` (same planner file) places one or more photos in a left column at their real aspect, flows the first part of the letter in a single column to the right of that stack (`besideBox`, `columns: 1`), then flows the remainder underneath across the full page width (`belowBox`). When more than 36 tokens remain, `belowColumns` is set to 2, so the below block itself is left-then-right. Combined reading order is right (beside) → left (below) → right (below).
+
+Callers of that wrap:
+
+- `finishBeside`, used by `buildPortraitFeature` (`portrait-feature`) and as a fallback for `landscape-hero`
+- `trySpreadLeaf`, when a full-width photo row is rejected for leaving too much empty space, or when the beside layout wins the fill/area comparison (spread path, single photo only)
+
+`flowText` already fills two columns left-to-right within a single region. `fitPhotosThenText` and `tryRowLeaf` already implement newspaper flow: photos in a full-width row on top, then text in one or two columns below. `buildPortraitBeside` only fills the right column beside the photo and does not wrap underneath.
+
+### Chosen fix (Chandler)
+
+Text must start in the **left column**, run all the way down that column, then jump to the **top of the right column**. That is standard newspaper column flow. Do not start beside a left photo on the right, and do not wrap under the photo into the left column after already using the right.
+
+**Photo placement:** put the lead photo (or photo row) **full width above both columns**. Both columns then start at the same height under the photo, so the first text is in the upper left, the left column runs to the bottom, and the jump lands at the top of the right column. This already exists as `fitPhotosThenText` / `tryRowLeaf`. Prefer that path, and paginate at body size when a full-width photo plus two-column text does not fit on one page.
+
+A photo at the top of the left column, with text continuing under it and the right column starting at the top beside the photo, also follows left-then-right in principle. It is a worse fit: text would still appear in the upper right next to the photo, which is what made the current page look like it started on the right. Use full-width above both columns, not a left-column cut-in.
+
+Rejected: keeping the current L-wrap (right beside the photo, then left under it, then right again), or filling only the right column beside a left photo.
+
+### Notes
+
+- Must not change or drop any letter text. A plan that would drop a word or a photo must still fail the PDF step.
+- This is a PDF layout change: render a real capsule privately and show it to Chandler in chat before merge. No real letters, photos, member names, emails, group names, or screenshots in the PR, commits, issues, or artifacts.
+- Check multi-photo letters (side stacks and full-width rows), no-photo letters (`text-only`, should stay as they are), and page breaks / continuation pages (a continuation page has no lead).
+- Unit tests around `fitBesidePage`, `portrait-feature`, and spread leaves will need updating if that path is removed or constrained.
+
+### Acceptance / smoke checklist
+
+Do not run this against production. Use a local or preview group, or a private real-capsule render shared only in chat. Never put real letters, photos, member names, emails, or group names in the PR or artifacts.
+
+- [ ] A letter with a lead photo and enough text for two columns reads in one clear order: photo full width at the top, then the left column all the way down, then the top of the right column. No text starts in the upper right. No right → left → right jump.
+- [ ] No letter text is dropped, rewritten, or reordered except for the intended layout flow. No photo is dropped.
+- [ ] No-photo letters still paginate as they do today.
+- [ ] Multi-photo letters still place every photo. The lead still prefers people over objects. Trim limits are unchanged.
+- [ ] Continuation and overflow pages still keep every remaining word. A continuation page does not invent a new confusing wrap.
+- [ ] A private real-capsule render was shown to Chandler before merge.
+- [ ] No real letters, photos, names, emails, or group names in the PR or artifacts.
