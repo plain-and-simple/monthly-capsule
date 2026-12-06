@@ -609,6 +609,27 @@ function photoBlockGaps(page: PagePlan): { left: number; right: number } | null 
 }
 
 /** Tops of body columns whose vertical ranges overlap. A side column and the text under it do not. */
+function headedByPhoto(page: PagePlan, column: { x: number; w: number; top: number }): boolean {
+  return page.photos.some(
+    (item) =>
+      item.x < column.x + column.w &&
+      item.x + item.w > column.x &&
+      item.y + item.h <= column.top &&
+      column.top - (item.y + item.h) <= 24,
+  );
+}
+
+/** Body columns in the order the reader meets them. */
+function readingColumns(page: PagePlan): number[] {
+  const order: number[] = [];
+  for (const line of page.lines) {
+    if (line.role !== "body") continue;
+    const x = Math.round(line.x);
+    if (order[order.length - 1] !== x) order.push(x);
+  }
+  return order;
+}
+
 function overlappingColumnTops(page: PagePlan): Array<[number, number]> {
   const body = page.lines.filter((line) => line.role === "body");
   const xs = [...new Set(body.map((line) => Math.round(line.x)))].sort((a, b) => a - b);
@@ -616,6 +637,8 @@ function overlappingColumnTops(page: PagePlan): Array<[number, number]> {
     .map((x) => body.filter((line) => Math.round(line.x) === x))
     .filter((lines) => lines.length >= 2)
     .map((lines) => ({
+      x: lines[0]!.x,
+      w: lines[0]!.w,
       top: Math.min(...lines.map((line) => line.y)),
       bottom: Math.max(...lines.map((line) => line.y + line.h)),
     }));
@@ -624,7 +647,10 @@ function overlappingColumnTops(page: PagePlan): Array<[number, number]> {
     for (let j = i + 1; j < groups.length; j += 1) {
       const a = groups[i]!;
       const b = groups[j]!;
-      if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 24) pairs.push([a.top, b.top]);
+      if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) <= 24) continue;
+      // A column that continues the letter under a photo starts at that photo's foot.
+      if (a.top !== b.top && (headedByPhoto(page, b) || headedByPhoto(page, a))) continue;
+      pairs.push([a.top, b.top]);
     }
   }
   return pairs;
@@ -667,6 +693,58 @@ describe("b2 polish fixtures", () => {
     expect(bPhoto.h).toBeLessThan(B2_AVAIL * 0.9);
     expect(pageUnfilledRatio(bPages[0]!)).toBeLessThanOrEqual(SPREAD_PAGE_UNFILLED_MAX + 0.005);
   });
+
+  it("reads newspaper order: top left first, left column down, then the right column", () => {
+    const aspects: Array<[number, number]> = [
+      [9, 16],
+      [3, 4],
+      [1, 1],
+      [4, 3],
+      [3, 2],
+      [16, 9],
+    ];
+    let multiColumn = 0;
+    for (const [w, h] of aspects) {
+      for (const count of [1, 2, 3]) {
+        // 700 words runs to continuation pages; one photo keeps the sweep quick.
+        for (const length of count === 1 ? [60, 250, 330, 700] : [60, 250, 330]) {
+          const shots = Array.from({ length: count }, (_, index) =>
+            photo(`r-${w}x${h}-${count}-${length}-${index}`, 800 * w, 800 * h, [], index),
+          );
+          const body = countedProse(length, 4);
+          const plan = layout([{ body, photos: shots }]);
+          const pages = personPages(plan, "Wren");
+          expect(bodyWords(pages)).toEqual(words(body));
+          expectPhotosOnce(pages, shots);
+          for (const page of pages) {
+            const body = page.lines.filter((line) => line.role === "body");
+            if (body.length === 0) continue;
+            const label = `${w}x${h} n=${count} words=${length} ${page.templateId}`;
+            const columns = readingColumns(page);
+            // Never returns to a column to the left: no right → left → right.
+            for (let index = 1; index < columns.length; index += 1) {
+              expect(columns[index]!, label).toBeGreaterThan(columns[index - 1]!);
+            }
+            // The first line is in the leftmost text column, at that column's top.
+            const first = body[0]!;
+            expect(Math.round(first.x), label).toBe(Math.min(...body.map((line) => Math.round(line.x))));
+            const firstColumn = body.filter((line) => Math.round(line.x) === Math.round(first.x));
+            expect(first.y, label).toBe(Math.min(...firstColumn.map((line) => line.y)));
+            // No text sits to the right of a photo whose left edge is the page's left edge.
+            for (const item of page.photos) {
+              if (item.x > B2_INNER_X + 1) continue;
+              for (const line of body) {
+                const beside = line.x >= item.x + item.w - 1 && line.y < item.y + item.h && line.y + line.h > item.y;
+                expect(beside && item.x + item.w < B2_INNER_X + B2_INNER_W * 0.9, label).toBe(false);
+              }
+            }
+            if (columns.length >= 2) multiColumn += 1;
+          }
+        }
+      }
+    }
+    expect(multiColumn).toBeGreaterThan(0);
+  }, 120_000);
 
   it("starts overlapping columns at the same top", () => {
     const plans = [
