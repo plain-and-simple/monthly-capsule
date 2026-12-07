@@ -214,6 +214,10 @@ export async function linkMembership(input: {
   if (error || !inserted) {
     return { error: "Could not join." };
   }
+  // Option B: a new current member cancels a pending auto-close until they submit.
+  // Loaded lazily: the auto-send store pulls in compile and email modules.
+  const { refreshAutoClose } = await import("@/lib/auto-send-store");
+  await refreshAutoClose(input.groupId);
   return inserted as Member;
 }
 

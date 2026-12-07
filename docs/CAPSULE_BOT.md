@@ -19,6 +19,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
   - `/api/cron/compile` runs at `10 6 * * *` UTC.
   - `/api/cron/email` runs at `0 15 * * *` UTC (9 AM CT). It sends the compiled capsule, plus the open and reminder emails added in PR #67.
   - `/api/cron/slack-awards` runs at `15 6 1 * *` UTC (12:15 AM CT on the 1st, or 1:15 AM CT during daylight time). It stores the previous Chicago month for groups that turned Slack awards on.
+  - `/api/cron/due` (auto-send poller, in review, not live): called every 5 minutes by Supabase `pg_cron` + `pg_net`, not by Vercel. It does nothing for groups with both auto options off.
 - **PDF format (locked by Chandler 2026-10-22, "B2"):**
   - A template library with a scorer picks each person's best-fit page, rendered as HTML/CSS in headless Chromium.
   - Photos stay close to their true shape, with at most ~10% face-aware trim per side and no cut-off faces.
@@ -102,6 +103,20 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 **Known issues:**
 - CI flake: vitest can fail with `Timeout calling onTaskUpdate` on slow runners. It passes on rerun.
 
+**In review: auto-send and auto-close (PR #86, branch `claude/auto-send-auto-close`, opened 2026-12-06, not merged):**
+- Chandler un-parked it on 2026-12-06 and approved the three answers (see `docs/NEXT_STEPS.md`). Both options are per group and off by default.
+- **Prod steps, in order, each only with Chandler's OK:**
+  1. **Done 2026-12-07 (Chandler's OK).** Applied `supabase/migrations/20261206120000_auto_send_close.sql` to prod as migration `auto_send_close`. Verified: 5 columns and 2 partial indexes exist; all 11 groups have both flags off; no month has an auto timestamp; submissions untouched (79). Prod code does not read these columns until #86 merges.
+  2. Merge after the preview is Ready, CI is green, and Chandler gives a merge-ok. That deploys `/api/cron/due`.
+  3. In Supabase, store the Vercel `CRON_SECRET` value in Vault as `capsule_cron_secret`. Chandler or the dashboard does this; the value is never pasted in chat or the repo.
+  4. Apply `supabase/migrations/20261206120100_auto_send_poller.sql` (enables `pg_cron` and `pg_net`, and schedules `capsule-auto-send` every 5 minutes). Check `cron.job_run_details` and the route's 200s. Stop it with `select cron.unschedule('capsule-auto-send');`.
+- No Vercel env change: the route uses the existing `CRON_SECRET`.
+- **QA end-to-end run blocked (2026-12-07).** In Vercel, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `RESEND_API_KEY` are scoped to Production only. A PR preview has no cron secret and no database, so `/api/cron/due` cannot be exercised there. The box also has no service-role key for a local run. No QA flags were turned on, and no group was changed. Unblock with one of:
+  - Branch-scoped Preview env vars for `claude/auto-send-auto-close` only (`CRON_SECRET`, the Supabase URL and keys, and optionally `RESEND_API_KEY`). This is an env change, so it needs Chandler's OK.
+  - `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` on the Mac mini, then a local run of `/api/cron/due` against prod for the QA group only. Without a Resend key, the send step stops at `no-resend-key`.
+  - Merge, keep the poller unscheduled, and call the prod route by hand for the QA group.
+- 2026-12-07 fix: the poller now also starts a missed option B grace timer (the hooks never fail the request, so a dropped hook is caught on the next poll).
+
 **Watch next:**
 - The Settings checkboxes are still unverified on prod, because they're hidden while the window is closed.
 
@@ -113,7 +128,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
    - Vercel log access for the watch.
    - The README sender mismatch.
 5. **Testing policy (Chandler 2026-09-15).** Heavy browser e2e lives in the repo's CI and Cursor. The bot does only a thin Ready smoke test. No fleet of QA bots.
-6. **Auto-send and auto-close (parked).** Per-group options to send 30 minutes after close, and to auto-close 30 minutes after the last current member submits. Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go (after 2026-12-08).
+6. **Auto-send and auto-close (in review).** Built in PR #86; prod steps wait for Chandler's OK (see "In review" above). Details in `docs/NEXT_STEPS.md`.
 7. **Letter text flow around a lead photo (parked).** On some letter pages, text starts beside a left photo, then continues under it in two columns (right → left → right). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
 8. **PDF download file name (parked).** Download and email attachment names still use the stored cycle key (a November capsule saves as `...-2026-12.pdf`). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
 

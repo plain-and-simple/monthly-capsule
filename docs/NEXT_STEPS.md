@@ -6,7 +6,24 @@ Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 
 ## Auto-send after close, and auto-close after the last submit
 
-**Status:** Parked until Chandler says go (after 2026-12-08)
+**Status:** Implemented in PR #86 (branch `claude/auto-send-auto-close`, 2026-12-06), not merged. Chandler un-parked it on 2026-12-06 and approved the answers below. Migration 1 (columns only, all flags off) was applied to prod on 2026-12-07 with his OK. Merge, the Vault secret, and the pg_cron job still wait for his OK (exact steps in the PR and in `docs/CAPSULE_BOT.md`). The QA end-to-end run is blocked: preview deployments have no `CRON_SECRET` or Supabase env vars (Production-only), and the options to unblock are in `docs/CAPSULE_BOT.md`.
+
+### What the PR does
+
+- Two owner settings under "Send on its own", both off by default: `groups.auto_send_after_close` (A) and `groups.auto_close_after_last_submit` (B).
+- `months.auto_close_at`, `months.closed_at`, `months.send_at` drive a poller at `/api/cron/due` (CRON_SECRET). Supabase `pg_cron` + `pg_net` call it every 5 minutes; the secret comes from Supabase Vault (`capsule_cron_secret`), never the repo. No new Vercel cron.
+- B: a final submit, a join, a removal, or a settings save rechecks "everyone has submitted" (current members only; drafts do not count). It starts `auto_close_at` = now + 30 min, or clears it. The poller rechecks again at fire time.
+- Close (auto-close, or the scheduled close when A or B is on): month status `closed`, `send_at` = close + 30 min, and a matching force-open is cleared so late submits are rejected.
+- Send: pull a Slack draft first when awards are on and no row exists (`force: false`, so owner-edited and hidden rows are left alone; a Slack failure never blocks), compile if needed, then send through the cron path (`email_held` and `email_sent_at` win). At most one compile per poll. A failure retries an hour later and sends one ops alert.
+- A scheduled close more than 3 days old is left to the calendar path, so turning an option on never sends an old edition.
+- If a submit, join, or removal hook misses the option B timer, the poller starts it on its next run when everyone has submitted.
+- The daily crons are unchanged. Compile runs at send time, so the owner can't press Not now before an auto-send. Turning the option off during the 30 minutes stops the send.
+
+### Answers (Chandler, 2026-12-06)
+
+1. Both on: last submit → 30 min grace → close → 30 min → send (about 60 minutes), unless the scheduled close comes first.
+2. A pending auto-close is cancelled when a current member joins, or when someone still has not submitted.
+3. Awards on and no draft yet at an early close: pull from Slack first, leave owner-edited or hidden rows alone, and a Slack failure never blocks compile or email.
 
 **Goal:** Give each group two optional settings so a capsule can go out without waiting for a separate Email capsule day, and so the submit window can close once every current member has submitted, with a short grace period to edit.
 
@@ -58,11 +75,7 @@ Use **Supabase `pg_cron` + `pg_net`** to call a `CRON_SECRET`-protected due-jobs
 
 Do not add a fourth Vercel cron to try to get 30-minute timing. Do not upgrade to Vercel Pro just for this.
 
-### Open questions
-
-1. If both options are on, is the sequence 30 minutes of grace, then close, then another 30 minutes before send (about 60 minutes after the last submit)?
-2. If someone joins during the grace window, or a member is removed so "everyone has submitted" is no longer true, should the auto-close timer cancel (recommended) or only be rechecked at fire time?
-3. If awards are on and the writing-month draft is not in yet when an early close compiles, should that compile pull Slack first (recommended), wait, or send without the page?
+### Open questions (answered 2026-12-06, see above)
 
 ### Acceptance / smoke checklist
 
