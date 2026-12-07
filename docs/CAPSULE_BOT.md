@@ -19,7 +19,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
   - `/api/cron/compile` runs at `10 6 * * *` UTC.
   - `/api/cron/email` runs at `0 15 * * *` UTC (9 AM CT). It sends the compiled capsule, plus the open and reminder emails added in PR #67.
   - `/api/cron/slack-awards` runs at `15 6 1 * *` UTC (12:15 AM CT on the 1st, or 1:15 AM CT during daylight time). It stores the previous Chicago month for groups that turned Slack awards on.
-  - `/api/cron/due` (auto-send poller, in review, not live): called every 5 minutes by Supabase `pg_cron` + `pg_net`, not by Vercel. It does nothing for groups with both auto options off.
+  - `/api/cron/due` (auto-send poller, live since 2026-12-07 but not scheduled yet): to be called every 5 minutes by Supabase `pg_cron` + `pg_net`, not by Vercel. It does nothing for groups with both auto options off.
 - **PDF format (locked by Chandler 2026-10-22, "B2"):**
   - A template library with a scorer picks each person's best-fit page, rendered as HTML/CSS in headless Chromium.
   - Photos stay close to their true shape, with at most ~10% face-aware trim per side and no cut-off faces.
@@ -47,7 +47,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - Product questions get settled with Chandler in one line. Don't invent product rules.
 - Anything run on Chandler's Mac mini runs under the macOS user `youcha-agent`. Grok CLI is installed there and signed in to GitHub, and it can be used for repo work on branches.
 
-## 5. Current state (as of 2026-12-06)
+## 5. Current state (as of 2026-12-07)
 **Live and done:**
 - PR #64, the B2 magazine PDF.
 - PR #65, PDF compression.
@@ -103,18 +103,23 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 **Known issues:**
 - CI flake: vitest can fail with `Timeout calling onTaskUpdate` on slow runners. It passes on rerun.
 
-**In review: auto-send and auto-close (PR #86, branch `claude/auto-send-auto-close`, opened 2026-12-06, not merged):**
+**Auto-send and auto-close (PR #86, merged 2026-12-07 as 17443a3; the poller is not scheduled):**
 - Chandler un-parked it on 2026-12-06 and approved the three answers (see `docs/NEXT_STEPS.md`). Both options are per group and off by default.
 - **Prod steps, in order, each only with Chandler's OK:**
   1. **Done 2026-12-07 (Chandler's OK).** Applied `supabase/migrations/20261206120000_auto_send_close.sql` to prod as migration `auto_send_close`. Verified: 5 columns and 2 partial indexes exist; all 11 groups have both flags off; no month has an auto timestamp; submissions untouched (79). Prod code does not read these columns until #86 merges.
-  2. Merge after the preview is Ready, CI is green, and Chandler gives a merge-ok. That deploys `/api/cron/due`.
-  3. In Supabase, store the Vercel `CRON_SECRET` value in Vault as `capsule_cron_secret`. Chandler or the dashboard does this; the value is never pasted in chat or the repo.
+  2. **Done 2026-12-07 (Chandler's merge-ok).** Squash-merged as 17443a3. The Production deploy is Ready; `/api/cron/due` answers 401 without the secret. No group has a flag on, and nothing calls the route, so behavior is unchanged.
+  3. In Supabase, store the Vercel `CRON_SECRET` value in Vault as `capsule_cron_secret`. Chandler or the dashboard does this; the value is never pasted in chat or the repo. `CRON_SECRET` is a Sensitive Vercel variable, so its value cannot be read back from Vercel: use a saved copy, or rotate it (set a new value in Vercel, redeploy, and put the same value in Vault).
   4. Apply `supabase/migrations/20261206120100_auto_send_poller.sql` (enables `pg_cron` and `pg_net`, and schedules `capsule-auto-send` every 5 minutes). Check `cron.job_run_details` and the route's 200s. Stop it with `select cron.unschedule('capsule-auto-send');`.
 - No Vercel env change: the route uses the existing `CRON_SECRET`.
-- **QA end-to-end run blocked (2026-12-07).** In Vercel, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `RESEND_API_KEY` are scoped to Production only. A PR preview has no cron secret and no database, so `/api/cron/due` cannot be exercised there. The box also has no service-role key for a local run. No QA flags were turned on, and no group was changed. Unblock with one of:
-  - Branch-scoped Preview env vars for `claude/auto-send-auto-close` only (`CRON_SECRET`, the Supabase URL and keys, and optionally `RESEND_API_KEY`). This is an env change, so it needs Chandler's OK.
-  - `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` on the Mac mini, then a local run of `/api/cron/due` against prod for the QA group only. Without a Resend key, the send step stops at `no-resend-key`.
-  - Merge, keep the poller unscheduled, and call the prod route by hand for the QA group.
+- **Prod hand run on the regression test group blocked (2026-12-07).** Chandler OK'd turning the flags on for the regression test group only (3 test members, test-domain addresses) and calling `/api/cron/due` on prod by hand. It could not be called: `CRON_SECRET` is Sensitive in Vercel (not readable through the API or the connector), there is no copy in GitHub secrets (`E2E_CRON_SECRET` is unset) or on the box, and env changes were off limits. So the group's flags were never turned on; no group, month, letter or email changed. To unblock, one of:
+  - Put the secret in a box-only file (for example `~/.config/capsule/cron_secret`, mode 600, never in the repo or chat). The bot then runs the test below.
+  - Chandler runs the calls himself with his copy of the secret.
+  - Do step 3 (Vault) and step 4 (poller) and watch the test group in real time.
+- **Test plan once the secret is reachable** (regression test group only; flags back off at the end):
+  1. Turn on both flags for that group. A December row does not exist yet, so a test member submits a letter in the open window (or the month already has every current member submitted).
+  2. `GET /api/cron/due?dry=1` shows only that group. A real call starts the option B grace if the submit hook did not.
+  3. After the 30-minute grace, a call closes the month (`closed_at`, `send_at` set). After 30 more minutes, a call pulls awards if on, compiles, and sends through the normal email path (`email_held` and `email_sent_at` respected).
+  4. Check that no other group's rows changed, then turn both flags off.
 - 2026-12-07 fix: the poller now also starts a missed option B grace timer (the hooks never fail the request, so a dropped hook is caught on the next poll).
 
 **Watch next:**
@@ -128,7 +133,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
    - Vercel log access for the watch.
    - The README sender mismatch.
 5. **Testing policy (Chandler 2026-09-15).** Heavy browser e2e lives in the repo's CI and Cursor. The bot does only a thin Ready smoke test. No fleet of QA bots.
-6. **Auto-send and auto-close (in review).** Built in PR #86; prod steps wait for Chandler's OK (see "In review" above). Details in `docs/NEXT_STEPS.md`.
+6. **Auto-send and auto-close (merged, poller off).** Merged in PR #86 on 2026-12-07. The pg_cron poller is not scheduled, so nothing runs on its own. Details in "Auto-send" above and `docs/NEXT_STEPS.md`.
 7. **Letter text flow around a lead photo (parked).** On some letter pages, text starts beside a left photo, then continues under it in two columns (right → left → right). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
 8. **PDF download file name (parked).** Download and email attachment names still use the stored cycle key (a November capsule saves as `...-2026-12.pdf`). Details in `docs/NEXT_STEPS.md`. Do not start until Chandler says go.
 
