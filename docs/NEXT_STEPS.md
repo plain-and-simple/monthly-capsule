@@ -6,7 +6,7 @@ Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 
 ## Auto-send after close, and auto-close after the last submit
 
-**Status:** Implemented in PR #86 (branch `claude/auto-send-auto-close`, 2026-12-06), not merged. Chandler un-parked it on 2026-12-06 and approved the answers below. Nothing is applied to prod: the migration, the Vault secret, and the pg_cron job each wait for his OK (exact steps in the PR and in `docs/CAPSULE_BOT.md`).
+**Status:** Implemented in PR #86 (branch `claude/auto-send-auto-close`, 2026-12-06), not merged. Chandler un-parked it on 2026-12-06 and approved the answers below. Migration 1 (columns only, all flags off) was applied to prod on 2026-12-07 with his OK. Merge, the Vault secret, and the pg_cron job still wait for his OK (exact steps in the PR and in `docs/CAPSULE_BOT.md`). The QA end-to-end run is blocked: preview deployments have no `CRON_SECRET` or Supabase env vars (Production-only), and the options to unblock are in `docs/CAPSULE_BOT.md`.
 
 ### What the PR does
 
@@ -16,6 +16,7 @@ Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 - Close (auto-close, or the scheduled close when A or B is on): month status `closed`, `send_at` = close + 30 min, and a matching force-open is cleared so late submits are rejected.
 - Send: pull a Slack draft first when awards are on and no row exists (`force: false`, so owner-edited and hidden rows are left alone; a Slack failure never blocks), compile if needed, then send through the cron path (`email_held` and `email_sent_at` win). At most one compile per poll. A failure retries an hour later and sends one ops alert.
 - A scheduled close more than 3 days old is left to the calendar path, so turning an option on never sends an old edition.
+- If a submit, join, or removal hook misses the option B timer, the poller starts it on its next run when everyone has submitted.
 - The daily crons are unchanged. Compile runs at send time, so the owner can't press Not now before an auto-send. Turning the option off during the 30 minutes stops the send.
 
 ### Answers (Chandler, 2026-12-06)

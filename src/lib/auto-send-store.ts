@@ -159,7 +159,7 @@ export async function runDueAutoJobs(
           .select("email_sent_at, email_held")
           .eq("month_id", month.id)
           .maybeSingle();
-        const needsSubmitCheck = month.status === "open" && month.auto_close_at != null;
+        const needsSubmitCheck = month.status === "open" && (month.auto_close_at != null || autoCloseOn(group));
         const action = planAutoJob({
           flags: group,
           forceOpenYearMonth: group.force_open_year_month,
@@ -196,6 +196,17 @@ export async function runDueAutoJobs(
         if (action.kind === "cancel-auto-close") {
           await admin.from("months").update({ auto_close_at: null }).eq("id", month.id);
           results.push({ ...base, action: action.kind, outcome: "cancelled" });
+          continue;
+        }
+
+        if (action.kind === "start-auto-close") {
+          await admin
+            .from("months")
+            .update({ auto_close_at: action.autoCloseAt.toISOString() })
+            .eq("id", month.id)
+            .eq("status", "open")
+            .is("auto_close_at", null);
+          results.push({ ...base, action: action.kind, outcome: "started" });
           continue;
         }
 

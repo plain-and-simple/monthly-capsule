@@ -136,6 +136,7 @@ export type AutoJobCapsule = { emailSentAt: string | null; emailHeld: boolean } 
 export type AutoJobAction =
   | { kind: "none"; reason: string }
   | { kind: "cancel-auto-close" }
+  | { kind: "start-auto-close"; autoCloseAt: Date }
   | { kind: "close"; closedAt: Date; sendAt: Date; reason: "auto-close" | "scheduled-close" }
   | { kind: "send" };
 
@@ -186,6 +187,11 @@ export function planAutoJob(input: {
         sendAt: new Date(Math.max(scheduled.getTime() + AUTO_SEND_DELAY_MS, now.getTime())),
         reason: "scheduled-close",
       };
+    }
+    // Fallback for option B: the submit, join, and removal hooks never fail the
+    // request, so a missed hook is caught here on the next poll.
+    if (!month.autoCloseAt && autoCloseOn(input.flags) && input.allSubmitted) {
+      return { kind: "start-auto-close", autoCloseAt: new Date(now.getTime() + AUTO_CLOSE_GRACE_MS) };
     }
     return { kind: "none", reason: month.autoCloseAt ? "grace" : "window-open" };
   }

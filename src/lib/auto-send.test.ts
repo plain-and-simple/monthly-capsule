@@ -216,6 +216,21 @@ describe("auto-send poller plan", () => {
     ).toEqual({ kind: "send" });
   });
 
+  it("option B: the poller starts a missed grace timer, but only when everyone has submitted", () => {
+    const now = new Date("2026-12-05T18:00:00Z");
+    expect(plan({ flags: B, now, allSubmitted: true })).toEqual({
+      kind: "start-auto-close",
+      autoCloseAt: new Date(now.getTime() + AUTO_CLOSE_GRACE_MS),
+    });
+    expect(plan({ flags: B, now, allSubmitted: false })).toEqual({ kind: "none", reason: "window-open" });
+    expect(plan({ flags: A, now, allSubmitted: true })).toEqual({ kind: "none", reason: "window-open" });
+    // The scheduled close wins over starting a new grace.
+    expect(plan({ flags: B, now: new Date(CLOSE.getTime() + minutes(1)), allSubmitted: true })).toMatchObject({
+      kind: "close",
+      reason: "scheduled-close",
+    });
+  });
+
   it("option B: the scheduled close still applies when it comes first, and still sends", () => {
     expect(plan({ flags: B, now: new Date(CLOSE.getTime() + minutes(2)) })).toMatchObject({
       kind: "close",
