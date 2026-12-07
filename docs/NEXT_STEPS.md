@@ -2,16 +2,17 @@
 
 Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 
-**Status at a glance (2026-12-06):**
-- Auto-send and auto-close: still parked (go is after 2026-12-08; three open questions below; needs a migration and `pg_cron`).
-- Letter text flow around a lead photo: implemented in PR #85 (branch `claude/pdf-name-and-text-flow`), not merged. Merge waits on a private real-capsule render shown to Chandler.
-- PDF download file name: implemented in the same PR, not merged.
+**Status at a glance (2026-12-07):**
+- Auto-send and auto-close: done. Live since 2026-12-07 (PR #86); per-group owner checkboxes, off by default.
+- Letter text flow around a lead photo: done. Merged in PR #85 (2741ef9) after Chandler approved a private real-capsule render.
+- PDF download file name: done. Same PR.
+- Follow-up idea (parked): widen the narrow left column when the lead photo is landscape and sits top right.
 
 ---
 
 ## Auto-send after close, and auto-close after the last submit
 
-**Status:** Live on Production since 2026-12-07. PR #86 merged (17443a3), both migrations applied, the pg_cron poller `capsule-auto-send` runs every 5 minutes, and the hand run on the regression test group passed. Every group's flags are off until Chandler turns one on. Details in `docs/CAPSULE_BOT.md`.
+**Status:** Live on Production since 2026-12-07. PR #86 merged (17443a3), both migrations applied, the pg_cron poller `capsule-auto-send` runs every 5 minutes, and the hand run on the regression test group passed. Owners turn it on per group with two Settings checkboxes, off by default; every group is off until Chandler turns one on. Details in `docs/CAPSULE_BOT.md`.
 
 ### What the PR does
 
@@ -101,7 +102,9 @@ Do not run this against production. Use a local or preview group only. Never put
 
 ## Letter text flow around a lead photo
 
-**Status:** Implemented in PR #85 (2026-12-06). Not merged. Waiting on the private real-capsule render and Chandler's merge-ok.
+**Status:** Done. Merged in PR #85 as 2741ef9 on 2026-12-07 (prod `dpl_HWhNjwR7nGayQWPmAFTEDYfRS82J`). A real capsule was rendered privately and Chandler approved it. Reading order: left column top to bottom, then the right column; the photo goes full width above both columns when it fits, otherwise top right with the right column continuing under it.
+
+**Follow-up idea (parked):** with a landscape lead photo top right, the left column can get narrow (about 185pt). Widen it, or prefer full width for landscape photos. Needs Chandler's go and a private render.
 
 ### What shipped in the PR
 
@@ -162,7 +165,7 @@ Do not run this against production. Use a local or preview group, or a private r
 
 ## PDF download file name uses the compile month
 
-**Status:** Implemented in PR #85 (2026-12-06). Not merged. `capsulePdfFilename` now uses `writingYearMonth`; storage paths and hrefs are unchanged; tests updated as listed below. Email attachments use the same helper.
+**Status:** Done. Merged in PR #85 as 2741ef9 on 2026-12-07. `capsulePdfFilename` now uses `writingYearMonth`; storage paths and hrefs are unchanged; tests updated as listed below. Email attachments use the same helper.
 
 **Problem:** The site labels a capsule with the writing month (the cycle key minus one). A capsule compiled in early December is labeled "November 2026" on the site, the PDF cover, and the email body. The download file name still uses the stored cycle key, so that capsule saves as `<slug>-2026-12.pdf`.
 

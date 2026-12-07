@@ -90,12 +90,10 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
   - A monthly Vercel cron at `15 6 1 * *` UTC (12:15 AM CT on the 1st, or 1:15 AM CT during daylight time) counts the previous America/Chicago calendar month and stores a draft. Owner-edited rows are left alone. A Slack failure is masked and does not block compile or email.
   - A protected manual pull can pass `year_month` and an optional `group_id` without turning the flag on or replacing owner edits. See `docs/slack-awards.md`.
   - CI was green (Unit and E2E smoke; Unit needed one rerun of the known vitest flake). The Vercel preview was Ready.
-
-**In review (not merged):**
-- PR #85 (branch `claude/pdf-name-and-text-flow`), opened 2026-12-06, implemented directly by Claude Code on the Mac mini. No migration and no env change.
+- PR #85, PDF file name and letter reading order, squash-merged as 2741ef9 on 2026-12-07 at 4:23 PM CT (prod deploy `dpl_HWhNjwR7nGayQWPmAFTEDYfRS82J`, Ready at 4:24 PM CT). No migration and no env change.
   - **PDF file name:** download and email attachment names use the writing month (`<slug>-2026-11.pdf` for cycle key `2026-12`; `-v2` and up unchanged; January rolls back to December). Storage paths, hrefs, and stored PDFs are unchanged.
-  - **Letter text flow:** no more L-wrap. Text starts top left; the photo sits full width above both columns, or at the top of the right column with the letter continuing under it. The short portrait page now puts text left and the photo right. Details in `docs/NEXT_STEPS.md`.
-  - **Gate:** this is a PDF layout change. Before merge, render a real capsule privately with the branch and show it to Chandler in chat. The box session that built the PR had no `SUPABASE_SERVICE_ROLE_KEY`, so that render is still to do.
+  - **Reading order:** text starts top left, runs down the left column, then continues in the right column. The lead photo goes full width above both columns when that fits; otherwise it sits top right and the right column continues under it. No more L-wrap.
+  - A real capsule was rendered privately before merge and Chandler approved it in chat. CI was green and the preview was Ready.
 
 **Decisions (Chandler, 2026-11-22):**
 - Old stored PDFs keep their old cover labels and will not be re-rendered.
@@ -111,7 +109,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - Owner "Close and make capsule" can hang on "Working…": the server action compiles the PDF inline with no timeout, on the page function that has no memory/duration config. Not fixed yet.
 - Every Production deploy (including docs merges to `main`) triggers the `E2E production` workflow.
 
-**Auto-send and auto-close (PR #86, live 2026-12-07; per-group flags, all off):**
+**Auto-send and auto-close (PR #86, live 2026-12-07; per-group owner checkboxes in Settings, off by default):**
 - Chandler un-parked it on 2026-12-06 and approved the three answers (see `docs/NEXT_STEPS.md`). Both options are per group and off by default. Turning a group on is a product call for Chandler.
 - **Prod rollout, done 2026-12-07 (Chandler: "just finish it"):**
   1. Migration `auto_send_close` (columns and indexes) applied.
@@ -134,8 +132,8 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
    - The README sender mismatch.
 5. **Testing policy (Chandler 2026-09-15).** Heavy browser e2e lives in the repo's CI and Cursor. The bot does only a thin Ready smoke test. No fleet of QA bots.
 6. **Auto-send and auto-close (live, all groups off).** The poller runs every 5 minutes; a group only changes when Chandler has its flags turned on. Details in "Auto-send" above and `docs/NEXT_STEPS.md`.
-7. **Letter text flow around a lead photo (in review).** Implemented in PR #85; waits on the private real-capsule render and merge-ok. Details in `docs/NEXT_STEPS.md`.
-8. **PDF download file name (in review).** PR #85. Details in `docs/NEXT_STEPS.md`.
+7. **Letter text flow and PDF file name (done).** Merged in PR #85 on 2026-12-07; see "Live and done".
+8. **Follow-up idea: wider left column with a landscape lead photo.** When a landscape lead photo sits top right, the left text column can get narrow (about 185pt, ~29 characters a line). Widen it, or prefer full width for landscape photos. Not started; needs Chandler's go and a private render.
 
 ## 6. Routine to recreate
 **"Capsule error watch"**
