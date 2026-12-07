@@ -9,6 +9,7 @@ import { parsePhotoFacesList } from "@/lib/face-boxes";
 import { collectPhotoFiles, validatePhotoList } from "@/lib/photo-files";
 import { compressPhotoForStorage } from "@/lib/photo-ingest";
 import { deleteStoredPhotos } from "@/lib/photos";
+import { refreshAutoClose } from "@/lib/auto-send-store";
 import { resolveSubmitWindow } from "@/lib/cycle-store";
 import { findAccountById } from "@/lib/memberships";
 import { reportOpsAlert } from "@/lib/ops-alert-mail";
@@ -215,6 +216,10 @@ export async function submitLetter(
       return { error: result.error };
     }
 
+    if (result.status === "submitted") {
+      // Option B: the last current member's final submit starts the 30-minute grace.
+      await refreshAutoClose(groupId);
+    }
     revalidatePath(`/g/${groupId}`);
     revalidatePath(`/g/${groupId}/submit`);
     return { ok: true, status: result.status };

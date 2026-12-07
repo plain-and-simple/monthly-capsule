@@ -15,6 +15,10 @@ export type Group = {
   capsule_theme: CapsuleTheme;
   /** Absent on rows read before the Slack awards migration. Treat as off. */
   slack_awards_enabled?: boolean;
+  /** Option A. Absent before the auto-send migration. Treat as off. */
+  auto_send_after_close?: boolean;
+  /** Option B. Absent before the auto-send migration. Treat as off. */
+  auto_close_after_last_submit?: boolean;
   created_at: string;
 };
 
@@ -53,6 +57,10 @@ export type Month = {
   version: number;
   status: MonthStatus;
   created_at: string;
+  /** Auto-send timestamps. Absent before the auto-send migration. */
+  auto_close_at?: string | null;
+  closed_at?: string | null;
+  send_at?: string | null;
 };
 
 export type Submission = {

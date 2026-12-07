@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshAutoClose } from "@/lib/auto-send-store";
 import { canKickMember, kickConfirmAccepted } from "@/lib/manage";
 import { requireOwner } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase";
@@ -61,6 +62,8 @@ export async function kickMember(
       return { ok: false, error: "Could not remove." };
     }
 
+    // Option B: a removed member no longer counts toward "everyone has submitted".
+    await refreshAutoClose(groupId);
     revalidatePath(`/g/${groupId}`);
     revalidatePath(`/g/${groupId}/people`);
     return { ok: true };

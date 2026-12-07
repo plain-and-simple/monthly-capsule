@@ -186,6 +186,15 @@ export const CAPSULE_THEME_HINT =
 export const CAPSULE_THEME_SAVE = "Save theme";
 export const CAPSULE_THEME_INVALID = "Pick a theme.";
 
+export const AUTO_SEND_SECTION = "Send on its own";
+export const AUTO_SEND_HINT =
+  "Both are off unless you turn them on. Turn one off to stop a close or send that is waiting.";
+export const AUTO_SEND_AFTER_CLOSE_TOGGLE = "Send the capsule 30 minutes after Submit closes";
+export const AUTO_CLOSE_AFTER_LAST_TOGGLE =
+  "Close 30 minutes after everyone has submitted, then send 30 minutes later";
+export const AUTO_CLOSE_PENDING = (when: string) => `Everyone has submitted. Submit closes ${when}.`;
+export const AUTO_SEND_PENDING = (when: string) => `The capsule sends ${when}.`;
+
 export const SLACK_AWARDS_SECTION = "Slack awards";
 export const SLACK_AWARDS_HINT =
   "A short section in the capsule, filled from Slack. You can edit it before the capsule is made.";

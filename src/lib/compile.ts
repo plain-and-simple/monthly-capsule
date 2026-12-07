@@ -31,6 +31,9 @@ function asMonth(row: Record<string, unknown>): Month {
     version: normalizeMonthVersion(row.version),
     status: row.status as Month["status"],
     created_at: row.created_at as string,
+    auto_close_at: (row.auto_close_at as string | null | undefined) ?? null,
+    closed_at: (row.closed_at as string | null | undefined) ?? null,
+    send_at: (row.send_at as string | null | undefined) ?? null,
   };
 }
 
