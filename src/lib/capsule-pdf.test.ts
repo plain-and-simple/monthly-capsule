@@ -281,8 +281,13 @@ describe("capsule pdf helpers", () => {
     expect(capsulePdfStoragePath("g1", "2026-09", 1)).toBe("g1/pdfs/2026-09/v1.pdf");
     expect(capsulePdfHref("g1", "2026-09", 1)).toBe("/g/g1/capsule/2026-09/pdf");
     expect(capsulePdfHref("g1", "2026-09", 2)).toBe("/g/g1/capsule/2026-09/v2/pdf");
-    expect(capsulePdfFilename("Cedar Street", "2026-09", 1)).toBe("cedar-street-2026-09.pdf");
-    expect(capsulePdfFilename("Cedar Street", "2026-09", 2)).toBe("cedar-street-2026-09-v2.pdf");
+    expect(capsulePdfFilename("Cedar Street", "2026-12", 1)).toBe("cedar-street-2026-11.pdf");
+    expect(capsulePdfFilename("Cedar Street", "2026-12", 2)).toBe("cedar-street-2026-11-v2.pdf");
+    expect(capsulePdfFilename("Cedar Street", "2026-12", 3)).toBe("cedar-street-2026-11-v3.pdf");
+    expect(capsulePdfFilename("Cedar Street", "2026-01", 1)).toBe("cedar-street-2025-12.pdf");
+    // Storage path and href stay on the stored cycle key.
+    expect(capsulePdfStoragePath("g1", "2026-12", 2)).toBe("g1/pdfs/2026-12/v2.pdf");
+    expect(capsulePdfHref("g1", "2026-12", 1)).toBe("/g/g1/capsule/2026-12/pdf");
     expect(pdfContentDisposition('cedar-street-2026-09.pdf')).toContain(
       'filename="cedar-street-2026-09.pdf"',
     );
@@ -1036,7 +1041,7 @@ describe("pdf layout locks", () => {
       "rebuilt",
     );
     expect(capsulePdfStoragePath("g1", "2026-10", 1)).toBe("g1/pdfs/2026-10/v1.pdf");
-    expect(capsulePdfFilename("Regression Kitchen", "2026-10", 1)).toBe("regression-kitchen-2026-10.pdf");
+    expect(capsulePdfFilename("Regression Kitchen", "2026-10", 1)).toBe("regression-kitchen-2026-09.pdf");
     expect(capsuleTitle("October 2026", 1)).toBe("October 2026");
     expect(capsuleTitle("October 2026", 1)).not.toContain("v2");
     expect(CAPSULE_PDF_PRODUCER).toBe("monthly-capsule-b2/2");

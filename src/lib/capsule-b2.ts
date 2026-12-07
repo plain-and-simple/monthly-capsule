@@ -1050,130 +1050,101 @@ function placedUnfilled(photos: readonly PlacedPhoto[], lines: readonly PlacedLi
   return regionUnfilledRatio(photos, lines, [], B2_BODY_TOP, B2_CONTENT_BOTTOM);
 }
 
-function sharedParagraphGap(
-  regions: ReadonlyArray<{ text: string; x: number; y: number; w: number; h: number; columns: 1 | 2 } | null>,
-  ink: string,
-): number {
-  const base = baseParagraphGap(B2_BODY_SIZE);
-  const cap = maxParagraphGap(B2_BODY_SIZE);
-  const active = regions.filter(
-    (region): region is { text: string; x: number; y: number; w: number; h: number; columns: 1 | 2 } =>
-      !!region && region.text.trim().length > 0,
-  );
-  if (active.length === 0) return base;
-  const fits = (gap: number) =>
-    active.every(
-      (region) =>
-        flowText({
-          text: region.text,
-          x: region.x,
-          y: region.y,
-          w: region.w,
-          h: region.h,
-          columns: region.columns,
-          size: B2_BODY_SIZE,
-          fill: false,
-          paraGap: gap,
-          color: ink,
-        }) != null,
-    );
-  if (!fits(base)) return base;
-  let lo = base;
-  let hi = cap;
-  let best = base;
-  for (let i = 0; i < 16; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) {
-      best = mid;
-      lo = mid;
-    } else {
-      hi = mid;
-    }
-  }
-  return best;
-}
-
 /**
- * Photos in a left column at their real aspect, text beside that column and
- * the remainder across the full measure underneath. Used when a full-width
- * row would leave the letter no room at the standard body size.
+ * Newspaper columns with the photos at the top of the right column. Text
+ * starts top left, runs all the way down the left column, then continues in
+ * the right column under the photo stack. It never starts beside a photo on
+ * the right, and never returns to the left column. Photos keep their real
+ * aspect. Every token must fit, or this returns null. Among fits, the page
+ * that reaches the footer with the larger photos wins.
  */
-function fitBesidePage(
+function fitTextLeftPage(
   photos: readonly B2Photo[],
   tokens: readonly Token[],
   ink: string,
 ): { lines: PlacedLine[]; photos: PlacedPhoto[]; unfilled: number } | null {
   if (photos.length === 0 || photos.length > 4 || tokens.length === 0) return null;
+  const text = joinTokens(tokens);
   const aspects = photos.map((photo) => photo.width / Math.max(1, photo.height));
-  type BesideGeom = {
-    columnW: number;
-    heights: number[];
-    stackH: number;
-    besideCount: number;
-    belowColumns: 1 | 2;
-    area: number;
-    unfilled: number;
-    lines: PlacedLine[];
-    photos: PlacedPhoto[];
-  };
-  const placeAtWidth = (columnW: number, paraGap?: number): BesideGeom | null => {
+  const cap = SPREAD_PAGE_UNFILLED_MAX + 0.02;
+  type Fit = { lines: PlacedLine[]; photos: PlacedPhoto[]; unfilled: number; area: number };
+  let best: Fit | null = null;
+  const lo = 110;
+  const hi = B2_INNER_W * 0.64;
+  const steps = 24;
+  for (let step = 0; step < steps; step += 1) {
+    const columnW = lo + ((hi - lo) * step) / (steps - 1);
     const heights = aspects.map((aspect) => columnW / aspect);
-    if (heights.some((height) => height < 90)) return null;
+    if (heights.some((height) => height < 90)) continue;
     const stackH = heights.reduce((sum, height) => sum + height, 0) + ROW_GAP * (photos.length - 1);
-    if (stackH > B2_AVAIL - B2_BODY_SIZE * 2) return null;
+    if (stackH > B2_AVAIL + 0.5) continue;
     const textW = B2_INNER_W - columnW - B2_GAP;
-    if (textW < 140) return null;
-    const belowH = B2_AVAIL - stackH - B2_GAP;
-    const besideCount = fitTokenCount(tokens, stackH, tokens.length, textW, 1);
-    const rest = tokens.slice(besideCount);
-    const belowColumns: 1 | 2 = rest.length > 36 ? 2 : 1;
-    const besideText = besideCount > 0 ? joinTokens(tokens.slice(0, besideCount)) : "";
-    const belowText = rest.length > 0 ? joinTokens(rest) : "";
-    if (belowText) {
-      const need = textHeight(belowText, B2_BODY_SIZE, B2_INNER_W, belowColumns);
-      if (need == null || need > belowH + 0.5) return null;
-    }
-    const besideBox = {
-      text: besideText,
-      x: B2_INNER_X + columnW + B2_GAP,
-      y: B2_BODY_TOP,
+    if (textW < 140) continue;
+    const underY = B2_BODY_TOP + stackH + B2_GAP;
+    const underH = B2_CONTENT_BOTTOM - underY;
+    const leftColumn = (count: number) =>
+      flowText({
+        text: joinTokens(tokens.slice(0, count)),
+        x: B2_INNER_X,
+        y: B2_BODY_TOP,
+        w: textW,
+        h: B2_AVAIL,
+        columns: 1,
+        size: B2_BODY_SIZE,
+        fill: false,
+        color: ink,
+      });
+    // Wrap once at this width and count the words on the lines that fit. The
+    // binary search of re-wraps is only the fallback (a word split across lines).
+    const whole = flowText({
+      text,
+      x: 0,
+      y: 0,
       w: textW,
-      h: stackH,
-      columns: 1 as const,
-    };
-    const belowBox = {
-      text: belowText,
-      x: B2_INNER_X,
-      y: B2_BODY_TOP + stackH + B2_GAP,
-      w: B2_INNER_W,
-      h: belowH,
-      columns: belowColumns,
-    };
-    const gap = paraGap ?? baseParagraphGap(B2_BODY_SIZE);
-    const flow = (region: { text: string; x: number; y: number; w: number; h: number; columns: 1 | 2 }) =>
-      region.text
+      h: 1e6,
+      columns: 1,
+      size: B2_BODY_SIZE,
+      fill: false,
+      color: ink,
+    });
+    if (!whole) continue;
+    let leftCount = 0;
+    for (const line of whole.lines) {
+      if (line.y + line.h > B2_AVAIL + 0.75) break;
+      leftCount += line.text.split(/\s+/).filter(Boolean).length;
+    }
+    leftCount = Math.min(leftCount, tokens.length);
+    let left = leftCount > 0 ? leftColumn(leftCount) : null;
+    if (!left) {
+      leftCount = fitTokenCount(tokens, B2_AVAIL, tokens.length, textW, 1);
+      left = leftCount > 0 ? leftColumn(leftCount) : null;
+    }
+    if (!left) continue;
+    const rest = tokens.slice(leftCount);
+    // flowText returns null as soon as the rest overflows the space under the photos.
+    const under = rest.length
+      ? underH >= bodyLinePitch(B2_BODY_SIZE)
         ? flowText({
-            text: region.text,
-            x: region.x,
-            y: region.y,
-            w: region.w,
-            h: region.h,
-            columns: region.columns,
+            text: joinTokens(rest),
+            x: B2_INNER_X + textW + B2_GAP,
+            y: underY,
+            w: columnW,
+            h: underH,
+            columns: 1,
             size: B2_BODY_SIZE,
             fill: false,
-            paraGap: gap,
             color: ink,
           })
-        : { lines: [] as PlacedLine[], used: 0 };
-    const beside = flow(besideBox);
-    const below = flow(belowBox);
-    if (!beside || !below) return null;
-    let y = 0;
-    const items: PlacedPhoto[] = photos.map((photo, index) => {
+        : null
+      : { lines: [] as PlacedLine[], used: 0 };
+    if (!under) continue;
+    const flowed = { lines: [...left.lines, ...under.lines] };
+    let y = B2_BODY_TOP;
+    const placed: PlacedPhoto[] = photos.map((photo, index) => {
       const height = heights[index]!;
-      const placed: PlacedPhoto = {
+      const item: PlacedPhoto = {
         storagePath: photo.storagePath,
-        x: 0,
+        x: B2_INNER_X + textW + B2_GAP,
         y,
         w: columnW,
         h: height,
@@ -1182,96 +1153,43 @@ function fitBesidePage(
         lead: false,
       };
       y += height + ROW_GAP;
-      return placed;
+      return item;
     });
-    const shifted = shiftBlock({ items, height: stackH }, B2_INNER_X, B2_BODY_TOP);
-    const lines = [...beside.lines, ...below.lines];
-    return {
-      columnW,
-      heights,
-      stackH,
-      besideCount,
-      belowColumns,
-      area: shifted.reduce((sum, photo) => sum + photo.w * photo.h, 0),
-      unfilled: placedUnfilled(shifted, lines),
-      lines,
-      photos: shifted,
+    const fit: Fit = {
+      lines: flowed.lines,
+      photos: placed,
+      unfilled: placedUnfilled(placed, flowed.lines),
+      area: placed.reduce((sum, photo) => sum + photo.w * photo.h, 0),
     };
-  };
-  // A wider column is a taller photo at the real aspect, so more of the letter sits beside it.
-  const cap = SPREAD_PAGE_UNFILLED_MAX + 0.02;
-  let best: BesideGeom | null = null;
-  const lo = 110;
-  const hi = B2_INNER_W * 0.64;
-  const steps = 24;
-  for (let step = 0; step < steps; step += 1) {
-    const columnW = lo + ((hi - lo) * step) / (steps - 1);
-    const placed = placeAtWidth(columnW);
-    if (!placed) continue;
     if (!best) {
-      best = placed;
+      best = fit;
       continue;
     }
     const bestOk = best.unfilled <= cap;
-    const nextOk = placed.unfilled <= cap;
+    const nextOk = fit.unfilled <= cap;
     if (bestOk !== nextOk) {
-      if (nextOk) best = placed;
+      if (nextOk) best = fit;
       continue;
     }
-    if (bestOk && nextOk) {
-      if (placed.area > best.area + 1 || (Math.abs(placed.area - best.area) <= 1 && placed.unfilled < best.unfilled)) {
-        best = placed;
-      }
+    if (bestOk) {
+      if (fit.area > best.area + 1) best = fit;
       continue;
     }
-    if (
-      placed.unfilled < best.unfilled - 0.008 ||
-      (Math.abs(placed.unfilled - best.unfilled) <= 0.008 && placed.area > best.area)
-    ) {
-      best = placed;
+    if (fit.unfilled < best.unfilled - 0.008 || (Math.abs(fit.unfilled - best.unfilled) <= 0.008 && fit.area > best.area)) {
+      best = fit;
     }
   }
-  if (!best) return null;
-  const besideText = best.besideCount > 0 ? joinTokens(tokens.slice(0, best.besideCount)) : "";
-  const belowText = best.besideCount < tokens.length ? joinTokens(tokens.slice(best.besideCount)) : "";
-  const gap = sharedParagraphGap(
-    [
-      besideText
-        ? {
-            text: besideText,
-            x: B2_INNER_X + best.columnW + B2_GAP,
-            y: B2_BODY_TOP,
-            w: B2_INNER_W - best.columnW - B2_GAP,
-            h: best.stackH,
-            columns: 1 as const,
-          }
-        : null,
-      belowText
-        ? {
-            text: belowText,
-            x: B2_INNER_X,
-            y: B2_BODY_TOP + best.stackH + B2_GAP,
-            w: B2_INNER_W,
-            h: B2_AVAIL - best.stackH - B2_GAP,
-            columns: best.belowColumns,
-          }
-        : null,
-    ],
-    ink,
-  );
-  const opened = Math.abs(gap - baseParagraphGap(B2_BODY_SIZE)) > 0.05 ? placeAtWidth(best.columnW, gap) : best;
-  const chosen = opened ?? best;
-  return { lines: chosen.lines, photos: chosen.photos, unfilled: chosen.unfilled };
+  return best ? { lines: best.lines, photos: best.photos, unfilled: best.unfilled } : null;
 }
 
-function finishBeside(
+function finishTextLeft(
   templateId: B2TemplateId,
   ordered: readonly B2Photo[],
   text: string,
   ink: string,
   affinity: number,
 ): Built | null {
-  const fitted = fitBesidePage(ordered, tokenize(text), ink);
+  const fitted = fitTextLeftPage(ordered, tokenize(text), ink);
   if (!fitted) return null;
   if (wordCount(fitted.lines.map((line) => line.text).join(" ")) !== wordCount(text)) return null;
   return finishSingle(templateId, ordered.slice(), fitted.photos, fitted.lines, B2_BODY_SIZE, affinity);
@@ -1306,10 +1224,31 @@ function preferBuilt(current: Built | null, next: Built | null): Built | null {
   return photoAreaOf(next) > photoAreaOf(current) ? next : current;
 }
 
+/**
+ * Reading order is newspaper flow. Text always starts top left. The portrait
+ * sits beside the letter on the right (text left, one column), or full width
+ * above both columns, where text runs down the left column, then continues at
+ * the top of the right column. Text never starts beside a left photo, and
+ * never wraps under a photo after using the column beside it.
+ */
 function buildPortraitFeature(hero: B2Photo, ordered: B2Photo[], text: string, ink: string): Built | null {
+  // A square-ish photo already gets the full-width-above page as landscape-hero.
+  const aspect = hero.width / Math.max(1, hero.height);
+  const above =
+    aspect < 0.95
+      ? fitPhotosThenText({
+          templateId: "portrait-feature",
+          ordered,
+          text,
+          ink,
+          affinity: 1.45,
+          fonts: BODY_FONTS,
+          block: (stretch) => rowBlock(ordered, [1], B2_INNER_W, stretch),
+        })
+      : null;
   return preferBuilt(
-    buildPortraitBeside(hero, ordered, text, ink),
-    finishBeside("portrait-feature", ordered, text, ink, 1.45),
+    preferBuilt(buildPortraitBeside(hero, ordered, text, ink), finishTextLeft("portrait-feature", ordered, text, ink, 1.45)),
+    above,
   );
 }
 
@@ -1329,8 +1268,9 @@ function buildPortraitBeside(hero: B2Photo, ordered: B2Photo[], text: string, in
     photoH = B2_AVAIL;
     photoW = photoH * aspect;
   }
-  const textX = B2_INNER_X + photoW + 14;
-  const textW = B2_INNER_X + B2_INNER_W - textX;
+  // Text on the left so the letter starts top left; the portrait sits on the right.
+  const textX = B2_INNER_X;
+  const textW = B2_INNER_W - photoW - 14;
   if (textW < 80 || photoW < 64 || photoH < 64) return null;
   let best: Built | null = null;
   for (const size of BODY_FONTS) {
@@ -1352,7 +1292,7 @@ function buildPortraitBeside(hero: B2Photo, ordered: B2Photo[], text: string, in
     const photos: PlacedPhoto[] = [
       {
         storagePath: hero.storagePath,
-        x: B2_INNER_X,
+        x: B2_INNER_X + B2_INNER_W - photoW,
         y: B2_BODY_TOP,
         w: photoW,
         h: photoH,
@@ -1805,17 +1745,17 @@ function tryRowLeaf(photos: readonly B2Photo[], tokens: readonly Token[], ink: s
 }
 
 /**
- * A full-width row wins over a side column when both reach the footer.
- * The side column is for a portrait (or a stack) that cannot sit full width
- * without pushing the letter off the page.
+ * A full-width row wins over a side column when both reach the footer. The
+ * side column is for a portrait that cannot sit full width without pushing the
+ * letter off the page. Either way text starts top left: a row sits above both
+ * columns, and a side column puts the text on the left and the photo on the
+ * right. There is no wrap under a photo.
  */
 function trySpreadLeaf(photos: readonly B2Photo[], tokens: readonly Token[], ink: string): SpreadLeaf | null {
   const row = tryRowLeaf(photos, tokens, ink);
   const cap = SPREAD_PAGE_UNFILLED_MAX + 0.02;
-  // A full-width row that already reaches the footer wins. The side column is
-  // only worth measuring when that row still leaves a hole at the standard pitch.
   if (row && row.unfilled <= cap) return row;
-  const beside = photos.length === 1 && tokens.length > 0 ? fitBesidePage(photos, tokens, ink) : null;
+  const beside = photos.length === 1 && tokens.length > 0 ? fitTextLeftPage(photos, tokens, ink) : null;
   if (!row || !beside) return row ?? beside;
   const besideOk = beside.unfilled <= cap;
   if (!besideOk) return row.unfilled <= beside.unfilled ? row : beside;
@@ -2300,7 +2240,7 @@ function candidateList(ordered: B2Photo[], text: string, ink: string): Built[] {
       fonts: wordCount(text) < 80 ? DISPLAY_FONTS : BODY_FONTS,
       block: (stretch) => rowBlock(ordered, [1], B2_INNER_W, stretch),
     });
-    built.push(wide ?? finishBeside("landscape-hero", ordered, text, ink, 1.2));
+    built.push(wide ?? finishTextLeft("landscape-hero", ordered, text, ink, 1.2));
   }
   built.push(buildLetterbox(ordered, text, ink));
   if (ordered.length === 2 && !extreme) {

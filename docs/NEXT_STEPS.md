@@ -2,6 +2,11 @@
 
 Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 
+**Status at a glance (2026-12-06):**
+- Auto-send and auto-close: still parked (go is after 2026-12-08; three open questions below; needs a migration and `pg_cron`).
+- Letter text flow around a lead photo: implemented in PR #85 (branch `claude/pdf-name-and-text-flow`), not merged. Merge waits on a private real-capsule render shown to Chandler.
+- PDF download file name: implemented in the same PR, not merged.
+
 ---
 
 ## Auto-send after close, and auto-close after the last submit
@@ -96,7 +101,20 @@ Do not run this against production. Use a local or preview group only. Never put
 
 ## Letter text flow around a lead photo
 
-**Status:** Parked until Chandler says go
+**Status:** Implemented in PR #85 (2026-12-06). Not merged. Waiting on the private real-capsule render and Chandler's merge-ok.
+
+### What shipped in the PR
+
+- The L-wrap is gone: `fitBesidePage`, `finishBeside`, and `sharedParagraphGap` were removed from `src/lib/capsule-b2.ts`.
+- Text always starts top left. Two shapes remain:
+  1. **Full width above both columns** (`fitPhotosThenText` / `tryRowLeaf`), as chosen. Preferred whenever it fits.
+  2. **Photo at the top of the right column** (`fitTextLeftPage`): the letter runs down the left column, then continues in the right column under the photo. Used when a portrait cannot sit full width (a 3:4 phone photo full width is taller than the page body), so the page stays full instead of spilling to an extra page.
+- The short portrait page (`buildPortraitBeside`) is mirrored: text on the left, photo on the right.
+- Spread pages use the same two shapes; text that still does not fit paginates at body size.
+- A new sweep test checks reading order for 1–3 photos, six aspects, and 60–700 words: the first line is top left, and columns never go back to the left.
+- The side-column fit wraps once per width instead of a binary search, so long-letter layout is about 2× faster than before.
+
+**Needs Chandler's eye:** shape 2 (photo top right, text continues under it) is the one place this differs from "photo full width above both columns". Full width alone would push most single-portrait letters of 90+ words onto two pages. If he wants strict full width anyway, it is a one-line change in `buildPortraitFeature` and `trySpreadLeaf`.
 
 **Problem:** On a letter page with a lead photo in the upper left, the letter text starts in the upper-right column beside the photo. Once the text reaches the bottom of the photo, it continues in the left column below the photo, then jumps back to the right column. Readers find that right → left → right order confusing.
 
@@ -144,7 +162,7 @@ Do not run this against production. Use a local or preview group, or a private r
 
 ## PDF download file name uses the compile month
 
-**Status:** Parked until Chandler says go
+**Status:** Implemented in PR #85 (2026-12-06). Not merged. `capsulePdfFilename` now uses `writingYearMonth`; storage paths and hrefs are unchanged; tests updated as listed below. Email attachments use the same helper.
 
 **Problem:** The site labels a capsule with the writing month (the cycle key minus one). A capsule compiled in early December is labeled "November 2026" on the site, the PDF cover, and the email body. The download file name still uses the stored cycle key, so that capsule saves as `<slug>-2026-12.pdf`.
 

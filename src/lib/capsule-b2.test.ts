@@ -609,6 +609,16 @@ function photoBlockGaps(page: PagePlan): { left: number; right: number } | null 
 }
 
 /** Tops of body columns whose vertical ranges overlap. A side column and the text under it do not. */
+function headedByPhoto(page: PagePlan, column: { x: number; w: number; top: number }): boolean {
+  return page.photos.some(
+    (item) =>
+      item.x < column.x + column.w &&
+      item.x + item.w > column.x &&
+      item.y + item.h <= column.top &&
+      column.top - (item.y + item.h) <= 24,
+  );
+}
+
 function overlappingColumnTops(page: PagePlan): Array<[number, number]> {
   const body = page.lines.filter((line) => line.role === "body");
   const xs = [...new Set(body.map((line) => Math.round(line.x)))].sort((a, b) => a - b);
@@ -616,6 +626,8 @@ function overlappingColumnTops(page: PagePlan): Array<[number, number]> {
     .map((x) => body.filter((line) => Math.round(line.x) === x))
     .filter((lines) => lines.length >= 2)
     .map((lines) => ({
+      x: lines[0]!.x,
+      w: lines[0]!.w,
       top: Math.min(...lines.map((line) => line.y)),
       bottom: Math.max(...lines.map((line) => line.y + line.h)),
     }));
@@ -624,7 +636,10 @@ function overlappingColumnTops(page: PagePlan): Array<[number, number]> {
     for (let j = i + 1; j < groups.length; j += 1) {
       const a = groups[i]!;
       const b = groups[j]!;
-      if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 24) pairs.push([a.top, b.top]);
+      if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) <= 24) continue;
+      // A column that continues the letter under a photo starts at that photo's foot.
+      if (a.top !== b.top && (headedByPhoto(page, b) || headedByPhoto(page, a))) continue;
+      pairs.push([a.top, b.top]);
     }
   }
   return pairs;
