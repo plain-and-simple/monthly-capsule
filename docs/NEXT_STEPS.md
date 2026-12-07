@@ -11,7 +11,7 @@ Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 
 ## Auto-send after close, and auto-close after the last submit
 
-**Status:** Implemented in PR #86 (branch `claude/auto-send-auto-close`, 2026-12-06), not merged. Chandler un-parked it on 2026-12-06 and approved the answers below. Migration 1 (columns only, all flags off) was applied to prod on 2026-12-07 with his OK. Merge, the Vault secret, and the pg_cron job still wait for his OK (exact steps in the PR and in `docs/CAPSULE_BOT.md`). The QA end-to-end run is blocked: preview deployments have no `CRON_SECRET` or Supabase env vars (Production-only), and the options to unblock are in `docs/CAPSULE_BOT.md`.
+**Status:** Live on Production since 2026-12-07. PR #86 merged (17443a3), both migrations applied, the pg_cron poller `capsule-auto-send` runs every 5 minutes, and the hand run on the regression test group passed. Every group's flags are off until Chandler turns one on. Details in `docs/CAPSULE_BOT.md`.
 
 ### What the PR does
 
