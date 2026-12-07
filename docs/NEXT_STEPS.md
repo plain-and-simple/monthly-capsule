@@ -6,7 +6,7 @@ Parked work for Monthly Capsule. Do not start an item until Chandler says go.
 
 ## Auto-send after close, and auto-close after the last submit
 
-**Status:** Merged in PR #86 on 2026-12-07 (17443a3) and live on Production, with the pg_cron poller not scheduled and every group's flags off, so nothing runs on its own. Migration 1 was applied on 2026-12-07. The hand run on the regression test group is blocked: the Vercel `CRON_SECRET` is Sensitive and cannot be read back, and no other copy is reachable. Next, each with Chandler's OK: make the secret reachable for the hand test, store it in Vault as `capsule_cron_secret`, then apply migration 2 (poller). Details in `docs/CAPSULE_BOT.md`.
+**Status:** Live on Production since 2026-12-07. PR #86 merged (17443a3), both migrations applied, the pg_cron poller `capsule-auto-send` runs every 5 minutes, and the hand run on the regression test group passed. Every group's flags are off until Chandler turns one on. Details in `docs/CAPSULE_BOT.md`.
 
 ### What the PR does
 
