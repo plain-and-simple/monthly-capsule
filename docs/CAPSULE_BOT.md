@@ -47,7 +47,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - Product questions get settled with Chandler in one line. Don't invent product rules.
 - Anything run on Chandler's Mac mini runs under the macOS user `youcha-agent`. The Capsule checkout is `/Users/youcha-agent/Developer/Main_Development/MonthlyCapsule`; the Claude remote session `MonthlyCapsule` (Duet) works there on branches.
 
-## 5. Current state (as of 2026-12-07)
+## 5. Current state (as of 2026-12-19)
 **Live and done:**
 - PR #64, the B2 magazine PDF.
 - PR #65, PDF compression.
@@ -94,6 +94,11 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
   - **PDF file name:** download and email attachment names use the writing month (`<slug>-2026-11.pdf` for cycle key `2026-12`; `-v2` and up unchanged; January rolls back to December). Storage paths, hrefs, and stored PDFs are unchanged.
   - **Reading order:** text starts top left, runs down the left column, then continues in the right column. The lead photo goes full width above both columns when that fits; otherwise it sits top right and the right column continues under it. No more L-wrap.
   - A real capsule was rendered privately before merge and Chandler approved it in chat. CI was green and the preview was Ready.
+- PR #90, cross-group submission reuse, squash-merged as 6560425d on 2026-12-19 at 8:12 PM CT (prod deploy `dpl_7h1ktEuyv2qZALKuY5eNKH12Atgu`, Ready). No migration.
+  - Members in more than one active group can reuse a letter they submitted in another group. The submit page offers "Copy from another submission" (loads it as a draft to edit) and "Submit the exact same".
+  - **Rules (Chandler, locked):** source letters must be submitted, from the same writing month, within the last 14 days, newest first. If the target already has a draft or submitted letter, either action asks for confirmation before replacing it.
+  - **Safety:** each photo is copied into the target submission's own storage path, never shared; order, size, and face boxes are kept. The feature is hidden for single-group members and when the window is closed. Submit-the-exact-same goes through the normal submit path, so auto-close still applies.
+  - The signed-in submit click-through on the preview was not run by the bot (no QA login available to it); Chandler gave merge-ok on 2026-12-19.
 
 **Decisions (Chandler, 2026-11-22):**
 - Old stored PDFs keep their old cover labels and will not be re-rendered.
