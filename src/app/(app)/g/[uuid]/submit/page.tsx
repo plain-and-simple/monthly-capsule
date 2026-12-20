@@ -7,6 +7,7 @@ import { submitWindowCloseDay, windowClosesPhrase } from "@/lib/group-status";
 import { resolveSubmitWindow } from "@/lib/cycle-store";
 import { capsuleHref, normalizeMonthVersion } from "@/lib/month-version";
 import { signedPhotoUrls } from "@/lib/photos";
+import { listRecentSubmissionsForReuse } from "@/lib/recent-submissions-store";
 import { capsuleMonthLabel } from "@/lib/schedule";
 import { requireGroupMember } from "@/lib/session";
 import { parseFlashError } from "@/lib/session-policy";
@@ -80,16 +81,26 @@ export default async function SubmitPage({
     }
   }
 
-  const { data: latestCompiled } = await admin
-    .from("months")
-    .select("year_month, version")
-    .eq("group_id", uuid)
-    .eq("status", "compiled")
-    .order("year_month", { ascending: false })
-    .order("version", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [latestCompiledResult, recentSubmissions] = await Promise.all([
+    admin
+      .from("months")
+      .select("year_month, version")
+      .eq("group_id", uuid)
+      .eq("status", "compiled")
+      .order("year_month", { ascending: false })
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    open && membershipHasAccount(member) && member.account_id && yearMonth
+      ? listRecentSubmissionsForReuse({
+          accountId: member.account_id,
+          targetGroupId: uuid,
+          targetYearMonth: yearMonth,
+        })
+      : Promise.resolve([]),
+  ]);
 
+  const latestCompiled = latestCompiledResult.data;
   const latestCapsuleHref = latestCompiled
     ? capsuleHref(uuid, latestCompiled.year_month as string, normalizeMonthVersion(latestCompiled.version))
     : null;
@@ -124,6 +135,7 @@ export default async function SubmitPage({
               title={title}
               closesPhrase={closes}
               latestCapsuleHref={latestCapsuleHref}
+              recentSubmissions={recentSubmissions}
             />
           )}
         </div>
