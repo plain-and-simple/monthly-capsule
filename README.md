@@ -4,6 +4,13 @@ Friends write a letter (and up to six photos) each month. After the window close
 
 Agents working in this repo: read `AGENTS.md` before changing product behavior.
 
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the whole app works: stack, data model, accounts and groups, writing windows and editions, submitting, cross-group submission reuse, PDF compile and layout, email, auto-close and auto-send, crons, CI, and open items.
+- [`docs/CAPSULE_BOT.md`](docs/CAPSULE_BOT.md): how the Capsule bot manages this app end to end (rules, ship workflow, ops playbook, current state, handoff checklist).
+- [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md): parked work. [`docs/slack-awards.md`](docs/slack-awards.md): optional Slack awards setup.
+- This README: product locks, env vars, screens, and deploy steps.
+
 ## Hosting lock (do not reopen)
 
 - Origin: [https://capsule.plainandsimple.app](https://capsule.plainandsimple.app)
@@ -58,6 +65,8 @@ Out of scope: phone / SMS OTP, first/last name, Apple Sign In / CloudKit, co-own
 - Next.js App Router + TypeScript on Vercel
 - Supabase Postgres + Storage (private bucket `capsule-photos`) + RLS
 - Resend for email
+- Optional Slack awards (Slack Web API)
+- Supabase `pg_cron` + `pg_net` for the 5-minute auto-send poller (`/api/cron/due`)
 
 App I/O uses the **service role** on the server. RLS is enabled and `anon` / `authenticated` have no table grants. Create/join verify the PIN in server actions. Photos are served with short-lived signed URLs.
 
@@ -206,6 +215,12 @@ Vercel Cron (`vercel.json`), UTC:
 - `GET /api/cron/slack-awards` at `15 6 1 * *` — 12:15 AM Chicago on the 1st (1:15 AM during daylight time). For each group with Slack awards on, counts the previous calendar month, from the 1st at 00:00 through the last day at 23:59:59 America/Chicago, and stores that month's `year_month`. Optional `year_month=2026-03` counts that month instead. Optional `group_id` (a uuid such as `11111111-1111-4111-8111-111111111111`) runs one group, even if Slack awards are off, and does not turn the setting on. A bad `year_month` or `group_id` returns 400 and does not call Slack. Owner-edited rows are left as they are. A Slack error is logged (token masked), that group is skipped, and the route still returns 200 with a summary that has no tokens or names. See `docs/slack-awards.md`.
 
 All three require `Authorization: Bearer $CRON_SECRET`.
+
+Supabase `pg_cron` (not Vercel):
+
+- `GET /api/cron/due` every 5 minutes (`capsule-auto-send` job, via `pg_net`, secret from Supabase Vault). Runs the optional per-group auto-close and auto-send timers; does nothing for groups with both options off. `?dry=1` plans only. Off switch: `select cron.unschedule('capsule-auto-send');`. See `docs/ARCHITECTURE.md` and `docs/NEXT_STEPS.md`.
+
+All cron routes require `Authorization: Bearer $CRON_SECRET`.
 
 ## Deploy (capsule.plainandsimple.app)
 
