@@ -4,6 +4,13 @@ If you are the AI assistant that runs Monthly Capsule for Chandler, read this wh
 
 This repo is PUBLIC. This file holds no secrets, member data, or logins, and it must stay that way.
 
+**Handoff map (refreshed 2026-12-20):**
+- How the app works (features, data model, submit, reuse, PDF, email, auto-send, crons, CI, backlog): `docs/ARCHITECTURE.md`.
+- Product locks and env vars: `README.md`. How to work on the code: `AGENTS.md`.
+- Parked work: `docs/NEXT_STEPS.md`. Slack awards setup: `docs/slack-awards.md`.
+- This file: what the Capsule bot does and how it runs the work.
+- Bot notes: private repo `plain-and-simple/bots`, `capsule/notes.md`. History: `youcha23/me`, `log/YYYY-MM.md`.
+
 ---
 
 ## 1. Name and one-line description
@@ -15,6 +22,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - **Live:** https://capsule.plainandsimple.app
 - **Repo:** GitHub `plain-and-simple/monthly-capsule`. It is PUBLIC.
 - **Stack:** Next.js on Vercel (team plain-and-simple1, project monthly-capsule), Supabase (project id `uqqxauszzorzhmngcnvf`), and Resend for email.
+- **Feature and architecture guide:** `docs/ARCHITECTURE.md`.
 - **Crons (vercel.json):**
   - `/api/cron/compile` runs at `10 6 * * *` UTC.
   - `/api/cron/email` runs at `0 15 * * *` UTC (9 AM CT). It sends the compiled capsule, plus the open and reminder emails added in PR #67.
@@ -35,7 +43,14 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 5. **Merge.** Merge only after the preview is Ready AND Chandler gives an explicit merge-ok ("merge-ok", "push", "expect all green"). If a PR includes a Supabase migration, apply it to prod FIRST, verify it, then merge.
 6. **One ship queue.** Never run two coding agents at once, and never push directly to prod.
 7. **Style.** Few words, at most 3 bullets, the answer first. Pick one option and say what would change your mind. Be blunt when he's wrong. Times go in Chandler's local zone (Central, America/Chicago), labeled.
-8. **Status asks.** When the Studio chief of staff asks for a morning pulse, reply with Done yesterday / In progress / Next, one line each, or "quiet".
+8. **Status asks.** There is no Studio chief of staff in this account. Settle product calls directly with Chandler in one line.
+
+**Standing preferences (Chandler):**
+- **Don't show him PRs.** Capsule handles review, CI, the preview and browser QA itself, and messages him only when a change is fully tested and ready for prod. Then it waits for his explicit go before merging.
+- **Docs-only updates need no permission.** Update docs (such as section 5) and merge them as part of finishing the work.
+- **The error-watch routine stays paused** (turned off 2026-11-19). Don't recreate or resume it unless he asks.
+- **No E2E against production**, and never put a QA password in chat.
+- **Reopening a month** makes v2 / v3 and never replaces the earlier capsule. **Auto-close and auto-send** are off by default, with an option to turn them on per group.
 
 ## 4. Hard rules
 - No data loss of submitted letters, ever. Never rewrite a letter body.
@@ -47,7 +62,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - Product questions get settled with Chandler in one line. Don't invent product rules.
 - Anything run on Chandler's Mac mini runs under the macOS user `youcha-agent`. The Capsule checkout is `/Users/youcha-agent/Developer/Main_Development/MonthlyCapsule`; the Claude remote session `MonthlyCapsule` (Duet) works there on branches.
 
-## 5. Current state (as of 2026-12-19)
+## 5. Current state (as of 2026-12-20)
 **Live and done:**
 - PR #64, the B2 magazine PDF.
 - PR #65, PDF compression.
@@ -94,6 +109,9 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
   - **PDF file name:** download and email attachment names use the writing month (`<slug>-2026-11.pdf` for cycle key `2026-12`; `-v2` and up unchanged; January rolls back to December). Storage paths, hrefs, and stored PDFs are unchanged.
   - **Reading order:** text starts top left, runs down the left column, then continues in the right column. The lead photo goes full width above both columns when that fits; otherwise it sits top right and the right column continues under it. No more L-wrap.
   - A real capsule was rendered privately before merge and Chandler approved it in chat. CI was green and the preview was Ready.
+- Docs PRs #89 and #91 recorded #85 and #90. `main` at c9d49b6 includes #85, auto-send/auto-close (#86) and #90.
+- On 2026-12-19/20, old Capsule Vercel deployments were pruned for Hobby deployment storage (see section 9). Supabase usage was checked read-only and was well under the free limits.
+- Handoff docs refresh on 2026-12-20: added `docs/ARCHITECTURE.md` and refreshed this file and `README.md`.
 - PR #90, cross-group submission reuse, squash-merged as 6560425d on 2026-12-19 at 8:12 PM CT (prod deploy `dpl_7h1ktEuyv2qZALKuY5eNKH12Atgu`, Ready). No migration.
   - Members in more than one active group can reuse a letter they submitted in another group. The submit page offers "Copy from another submission" (loads it as a draft to edit) and "Submit the exact same".
   - **Rules (Chandler, locked):** source letters must be submitted, from the same writing month, within the last 14 days, newest first. If the target already has a draft or submitted letter, either action asks for confirmation before replacing it.
@@ -130,7 +148,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 
 **Backlog (not started unless Chandler says so):**
 1. **New theme on the B2 layout.** Needs a look from Chandler first, then a private preview render.
-2. **Old PRs.** Merge #58 (email cron fix) if it's still relevant, and close #61.
+2. **Old PRs.** Six stale open PRs from Sep–Oct 2026: #17, #18, #28, #57, #58 (email cron fix, merge only if still relevant) and #61. Closing them also clears their preview deployments. Needs Chandler's OK.
 3. **PDF work.** Server-side face detection (October had no stored face data), renderer cold start, and the 6-photo cap.
 4. **Housekeeping.**
    - Vercel log access for the watch.
@@ -141,7 +159,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 8. **Follow-up idea: wider left column with a landscape lead photo.** When a landscape lead photo sits top right, the left text column can get narrow (about 185pt, ~29 characters a line). Widen it, or prefer full width for landscape photos. Not started; needs Chandler's go and a private render.
 
 ## 6. Routine to recreate
-**"Capsule error watch"**
+**"Capsule error watch"** (paused since 2026-11-19 at Chandler's request; do not recreate unless he asks)
 - **Schedule:** every 15 minutes, 7:00 AM–10:45 PM Central (`CRON_TZ=America/Chicago */15 7-22 * * *`), flexible timing.
 - **What it does:** a read-only check of the Supabase logs for project `uqqxauszzorzhmngcnvf` (API/edge, postgres, auth) over the last ~20 minutes.
 - **Report only real problems:** 401, 403, 5xx, PGRST303, draft-save, submit, or membership failures, or a redirect burst after a draft save.
@@ -156,6 +174,7 @@ This repo is PUBLIC. This file holds no secrets, member data, or logins, and it 
 - **GitHub (plain-and-simple org):** read the repo, open branches and PRs, check CI, and merge. Never push directly to main.
 - **Vercel (team plain-and-simple1, project monthly-capsule) via connector:** deploys, preview links, build and runtime logs, and settings. The box Vercel CLI (`--scope plain-and-simple1`) is logged in and can set env vars (values from files or stdin, never in chat) and redeploy, with Chandler's OK.
 - **Supabase (project `uqqxauszzorzhmngcnvf`) via connector:** read-only prod queries and logs. Migrations and data changes only after Chandler's OK.
+- **Coding route:** Capsule writes changes itself on the bot's computer (branch + PR in a checkout such as `/workspace/monthly-capsule`). Fallback: local Claude Code on the Mac mini. See section 9.
 - **Mac mini (as `youcha-agent`):** optional coder, the Claude remote session `MonthlyCapsule` (Duet) in `/Users/youcha-agent/Developer/Main_Development/MonthlyCapsule`. Capsule owns the work and verifies anything Duet opens.
 - **Notes:** the bot's own notes live in the private repo `plain-and-simple/bots` at `capsule/notes.md`; the shared history log stays in `youcha23/me` `log/YYYY-MM.md`.
 - **Box secrets:** `SUPABASE_SERVICE_ROLE_KEY` only, for private real-data renders. The Slack bot token lives only in Vercel env (Preview and Production). The app's monthly cron uses it with no AI involved. Capsule does not hold a copy (removed 2026-12-05). A manual Slack pull goes through the protected cron route, not a local token.
@@ -166,7 +185,7 @@ Each check needs to pass, and the bot should report pass or fail for each:
 1. **GitHub.** Read access to `plain-and-simple/monthly-capsule`: list open PRs and read PR #67. Also confirm the bot can merge, for example with a save-rule like "Allow merging pull requests to plain-and-simple/monthly-capsule when explicitly requested by the user." Never push directly to main.
 2. **Mac mini.** Commands run as `youcha-agent`, and the checkout `/Users/youcha-agent/Developer/Main_Development/MonthlyCapsule` is current with `main`.
 3. **Supabase connector.** Connected to the org that owns project `uqqxauszzorzhmngcnvf`. List the project and confirm ACTIVE_HEALTHY. Read recent API and postgres logs. Run a read-only query confirming the `cycle_email_sends` table exists. Migrations and data changes only after Chandler's OK.
-4. **Vercel connector.** Can see team plain-and-simple1 / project monthly-capsule, the latest Production deployment and its status, and the env var names (not values). Note whether ALERT_EMAIL is set. Environment variables are set by Chandler in the dashboard; the box Vercel CLI is not logged in.
+4. **Vercel connector.** Can see team plain-and-simple1 / project monthly-capsule, the latest Production deployment and its status, and the env var names (not values). Note whether ALERT_EMAIL is set. The box Vercel CLI (`--scope plain-and-simple1`) is logged in.
 5. **Live site.** It can open https://capsule.plainandsimple.app and load the sign-in page.
 6. **QA login (optional).** If we keep the QA account, save its login in the new account's vault. Never put it in chat.
 7. **Routine.** The Capsule error watch in section 6 stays paused unless Chandler asks to resume it.
@@ -176,3 +195,35 @@ Each check needs to pass, and the bot should report pass or fail for each:
 
 ## 8. Teammates this bot used to talk to (may not exist in the new account)
 The old setup used a separate Product bot (for product locks), an Eng bot (now merged into this one), and a Studio chief of staff (for the morning pulse). If those don't exist in the new account, this bot makes product calls by asking Chandler directly, and skips the morning pulse unless one is set up.
+
+## 9. End-to-end ship workflow and ops playbook
+
+### Ship workflow (one change at a time)
+1. **Idea dump.** Light product lock with at most 1–2 questions. No code.
+2. **Ship cue** ("lets get the Capsule changes in", "ship this now", or "Run it" after the prompt was shown). Show at most 3 bullets of his asks plus the exact coding prompt, and wait for his approval of that prompt.
+3. **Launch.** Fresh branch and a PR, never a direct push to `main`.
+   - Default: Capsule does the change itself on the bot's computer, in a checkout such as `/workspace/monthly-capsule`.
+   - Fallback: local Claude Code (`claude -p`) on the Mac mini as `youcha-agent`, in `/Users/youcha-agent/Developer/Main_Development/MonthlyCapsule`, fresh branch and PR.
+   - Optional coder: the Claude remote session "Duet". Capsule still reviews and verifies.
+   - Never run two coding agents at once. Tell Chandler which route was used.
+4. **CI and preview.** Wait for CI (Unit + typecheck, E2E smoke) and for the Vercel preview to be Ready. Rerun once only for a known flake (vitest `onTaskUpdate` timeout, `next/font` download).
+5. **Review and QA.** Thin review of the diff: ACCEPT, or list the holes. Browser QA is the gate. Remember previews are behind Vercel SSO and use the production database.
+6. **Ready message.** Tell Chandler the change is tested and ready, with a short smoke checklist (submit, email, Your groups, open), and ask for merge-ok.
+7. **Migration first.** If the PR adds a Supabase migration, apply it to prod, verify it (tables, columns, RLS), then merge.
+8. **Merge** (`gh pr merge --squash --delete-branch`) only when the preview is Ready AND Chandler gave an explicit merge-ok.
+9. **Verify prod.** Confirm the Production deployment is Ready and https://capsule.plainandsimple.app returns 200.
+10. **Record.** Update section 5 of this file (docs PR), `plain-and-simple/bots` `capsule/notes.md`, and append one line to `youcha23/me` `log/YYYY-MM.md`.
+
+### Ops and maintenance playbook
+- **Vercel Hobby deployment storage.** The free plan never bills; if storage passes its limit, Vercel deletes the oldest deployments (rollback builds). To prune: list deployments with `/home/box/.local/bin/vercel ls monthly-capsule --scope plain-and-simple1`, keep the live Production deployment, the 3 before it for rollback, and previews of open PRs, and remove the rest. Only with Chandler's OK. Never touch the `plainandsimple` (marketing site) project; its bot owns it.
+- **Supabase size checks (read-only).** Database size: `select pg_size_pretty(pg_database_size(current_database()));` (free limit 500 MB). Storage size: sum `metadata->>'size'` in `storage.objects` (free limit 1 GB). Never write to prod for an investigation.
+- **Known CI flakes.** Rerun once; if it fails again, treat it as real. Keep heavy layout sweeps out of `src/lib/capsule-b2.test.ts`.
+- **PDF layout changes.** Before merging, render a whole real capsule privately with the new code and show it to Chandler in chat only, never in the repo or a PR artifact.
+- **Prod E2E.** The `E2E production` workflow still runs after every Production deploy. Don't trigger it by hand. Changing it to manual-only waits on Chandler.
+- **Auto-send.** Off switch: `select cron.unschedule('capsule-auto-send');`. Turning a group's flags on is Chandler's product call.
+
+### Handoff checklist for a replacement bot or engineer
+1. Read this file, then `docs/ARCHITECTURE.md`, `README.md` and `AGENTS.md`.
+2. Run the section 7 access checklist and report pass or fail per line.
+3. Check section 5 and `docs/NEXT_STEPS.md` for the current state and the open questions waiting on Chandler.
+4. Confirm prod is healthy: `curl -s -o /dev/null -w '%{http_code}' https://capsule.plainandsimple.app/` returns 200, and the latest Production deployment is Ready.
